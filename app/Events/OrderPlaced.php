@@ -32,10 +32,17 @@ class OrderPlaced implements ShouldBroadcast
      */
     public function broadcastOn(): array
     {
-        // This event will only be sent to the private admin channel
-        return [
+        // Admin oversight channel + the owning store's channel so the vendor
+        // dashboard receives new orders in realtime.
+        $channels = [
             new PrivateChannel('admin.orders'),
         ];
+
+        if ($this->order->store_id) {
+            $channels[] = new PrivateChannel('store.' . $this->order->store_id);
+        }
+
+        return $channels;
     }
 
     /**

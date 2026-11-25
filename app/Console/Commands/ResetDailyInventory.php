@@ -22,7 +22,7 @@ class ResetDailyInventory extends Command
      *
      * @var string
      */
-    protected $description = 'Reset current stock to target stock and log unsold items as waste at 5:00 PM';
+    protected $description = 'Reset current stock to target stock and log unsold items as waste at 10:00 PM';
 
     /**
      * Execute the console command.
@@ -32,7 +32,10 @@ class ResetDailyInventory extends Command
         $this->info('Starting daily inventory reset and waste logging...');
 
         DB::transaction(function () {
-            $itemsWithStock = MenuItem::where('current_stock', '>', 0)->get();
+            // Only items that are currently active/fresh and have stock left
+            $itemsWithStock = MenuItem::whereIn('status', ['fresh', 'active'])
+                ->where('current_stock', '>', 0)
+                ->get();
             $date = now()->toDateString();
 
             foreach ($itemsWithStock as $item) {
@@ -48,16 +51,22 @@ class ResetDailyInventory extends Command
                     'date' => $date,
                 ]);
 
-                // 3. Log to console
+                // 3. Update status to 'waste' for the ended day
+                $item->update([
+                    'status' => 'waste',
+                    'current_stock' => 0 // Clear remaining stock
+                ]);
+
                 $this->line("Logged waste for {$item->name}: {$item->current_stock} units, ₱{$lostProfit} lost.");
             }
 
-            // 4. Reset all items back to daily target stock
+            // 4. Reset all items back to daily target stock and set status to 'fresh' for the new day
             MenuItem::query()->update([
-                'current_stock' => DB::raw('daily_target_stock')
+                'current_stock' => DB::raw('daily_target_stock'),
+                'status' => 'fresh'
             ]);
         });
 
-        $this->info('Daily inventory reset completed successfully.');
+        $this->info('Daily inventory reset and waste logging completed successfully.');
     }
 }

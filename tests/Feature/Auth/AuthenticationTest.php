@@ -3,7 +3,10 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Models\Store;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -28,6 +31,39 @@ class AuthenticationTest extends TestCase
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
+    }
+
+    public function test_vendor_accounts_are_redirected_to_the_vendor_dashboard(): void
+    {
+        $staleErrors = (new ViewErrorBag())->put(
+            'default',
+            new MessageBag(['email' => ['Stale validation error']])
+        );
+        $store = Store::create([
+            'name' => 'Vendor Store',
+            'slug' => 'vendor-store',
+            'is_open' => true,
+        ]);
+        $vendor = User::factory()->create([
+            'role' => 'vendor',
+            'store_id' => $store->id,
+            'is_active' => true,
+        ]);
+
+        $response = $this->withSession([
+            'errors' => $staleErrors,
+            'success' => 'stale success message',
+            'error' => 'stale error message',
+        ])->post('/login', [
+            'email' => $vendor->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticatedAs($vendor);
+        $response->assertRedirect(route('vendor.dashboard'));
+        $this->assertFalse(session()->has('errors'));
+        $this->assertFalse(session()->has('success'));
+        $this->assertFalse(session()->has('error'));
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void

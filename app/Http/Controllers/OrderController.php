@@ -1,9 +1,12 @@
 <?php
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ValidatesImageUploads;
 use App\Models\Order;
 use App\Models\MenuItem;
 use App\Models\Payment;
+use App\Models\Transaction;
+use App\Models\CartItem;
 use App\Events\OrderPlaced;
 use App\Events\OrderStatusUpdated;
 use Illuminate\Http\Request;
@@ -11,10 +14,21 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use App\Jobs\AutoProgressOrder;
 use App\Notifications\PaymentReceiptNotification;
+use App\Services\PaymongoService;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 class OrderController extends Controller
 {
+    use ValidatesImageUploads;
+
+    protected $paymongoService;
+
+    public function __construct(PaymongoService $paymongoService)
+    {
+        $this->paymongoService = $paymongoService;
+    }
     public function index()
     {
         $orders = Order::with(['store', 'orderItems.menuItem', 'payment'])
@@ -27,100 +41,158 @@ class OrderController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'store_id' => 'required|exists:stores,id',
+        $paymentTypes = array_keys(config('payments.types', []));
+        $onlineTypes = array_keys(array_filter(config('payments.types', []), fn ($type) => $type['requires_account_number']));
+
+        $request->validate(array_merge([
             'items' => 'required|array|min:1',
             'items.*.menu_item_id' => 'required|exists:menu_items,id',
             'items.*.quantity' => 'required|integer|min:1',
-            'payment_method' => 'required|in:cod,gcash,paymaya',
-            'contact_phone' => 'required|string',
-            'account_number' => 'required_if:payment_method,gcash,paymaya|nullable|string',
-            'reference_number' => 'nullable|string',
-            'proof_image' => 'nullable|image|max:2048',
+            'payment_method' => 'required|in:' . implode(',', $paymentTypes),
             'delivery_address' => 'required|string',
+            'contact_phone' => 'required|string',
             'notes' => 'nullable|string',
-        ]);
+            'account_number' => 'required_if:payment_method,' . implode(',', $onlineTypes) . '|nullable|string',
+            'reference_number' => 'nullable|string',
+        ], $this->imageRules($request, 'proof_image', ['jpg', 'jpeg', 'png', 'webp'], 2048)));
 
         try {
-            DB::transaction(function () use ($request) {
+            $checkoutUrl = DB::transaction(function () use ($request) {
                 $totalAmount = 0;
-                $orderItemsData = [];
+                $itemsByStore = [];
 
+                // 1. Group items by store and validate stock
                 foreach ($request->items as $item) {
-                    // Lock the row for update to handle concurrent requests safely
                     $menuItem = MenuItem::lockForUpdate()->findOrFail($item['menu_item_id']);
 
-                    // Double-check availability and stock after locking
                     if (!$menuItem->isPurchasable()) {
-                        throw new \Exception("The item '{$menuItem->name}' is no longer available or is out of stock.");
+                        throw new \Exception("The item '{$menuItem->name}' is no longer available.");
                     }
 
                     if ($menuItem->current_stock < $item['quantity']) {
                         throw new \Exception("Insufficient stock for '{$menuItem->name}'. Only {$menuItem->current_stock} left.");
                     }
 
-                    // 4. Calculate subtotal and track totals
                     $subtotal = $menuItem->price * $item['quantity'];
                     $totalAmount += $subtotal;
 
-                    $orderItemsData[] = [
+                    $itemsByStore[$menuItem->store_id][] = [
                         'menu_item_id' => $menuItem->id,
                         'quantity' => $item['quantity'],
                         'price' => $menuItem->price,
                         'subtotal' => $subtotal,
                     ];
 
-                    // Note: In our current setup, we'll trigger the deduction only when marked as 'Paid'
-                    // as requested. We just check availability here.
+                    $menuItem->decrement('current_stock', $item['quantity']);
                 }
 
-                $order = Order::create([
+                // 2. Create Transaction
+                $transaction = Transaction::create([
                     'user_id' => Auth::id(),
-                    'store_id' => $request->store_id,
-                    'order_number' => Order::generateOrderNumber(),
-                    'status' => 'pending',
-                    'payment_method' => $request->payment_method,
-                    'payment_status' => 'unpaid',
                     'total_amount' => $totalAmount,
-                    'contact_phone' => $request->contact_phone,
-                    'delivery_address' => $request->delivery_address,
-                    'notes' => $request->notes,
+                    'payment_method' => $request->payment_method,
+                    'payment_status' => 'pending',
                 ]);
 
-                $order->orderItems()->createMany($orderItemsData);
+                // 3. Create Orders for each store
+                foreach ($itemsByStore as $storeId => $items) {
+                    $orderTotal = collect($items)->sum('subtotal');
 
-                $paymentData = [
-                    'order_id' => $order->id,
-                    'method' => $request->payment_method,
-                    'account_number' => $request->account_number,
-                    'amount' => $totalAmount,
-                    'status' => 'pending',
-                ];
-                if ($request->has('reference_number')) {
-                    $paymentData['reference_number'] = $request->reference_number;
+                    $order = Order::create([
+                        'user_id' => Auth::id(),
+                        'transaction_id' => $transaction->id,
+                        'store_id' => $storeId,
+                        'order_number' => Order::generateOrderNumber(),
+                        'status' => 'pending',
+                        'payment_method' => $request->payment_method,
+                        'payment_status' => 'unpaid',
+                        'total_amount' => $orderTotal,
+                        'contact_phone' => $request->contact_phone,
+                        'delivery_address' => $request->delivery_address,
+                        'notes' => $request->notes,
+                    ]);
+
+                    $order->orderItems()->createMany($items);
+
+                    // Create Payment record for this specific order
+                    $paymentData = [
+                        'order_id' => $order->id,
+                        'method' => $request->payment_method,
+                        'amount' => $orderTotal,
+                        'status' => Payment::STATUS_PENDING,
+                        'account_number' => $request->account_number,
+                    ];
+
+                    if ($request->has('reference_number')) {
+                        $paymentData['reference_number'] = $request->reference_number;
+                    }
+
+                    if ($request->hasFile('proof_image')) {
+                        $path = $request->file('proof_image')->store('payments', 'public');
+                        $paymentData['proof_image'] = $path;
+                    }
+
+                    Payment::create($paymentData);
+
+                    // Broadcast events for each vendor
+                    broadcast(new OrderPlaced($order));
+                    broadcast(new OrderStatusUpdated($order));
                 }
-                if ($request->hasFile('proof_image')) {
-                    $path = $request->file('proof_image')->store('payments', 'public');
-                    $paymentData['proof_image'] = $path;
+
+                // 4. Clear the user's cart after successful order creation
+                CartItem::where('user_id', Auth::id())->delete();
+
+                // 5. Handle PayMongo Checkout for the entire transaction
+                if (in_array($request->payment_method, ['gcash', 'paymaya'])) {
+                    $amountInCentavos = (int) round($totalAmount * 100);
+
+                    $lineItems = [
+                        [
+                            'amount' => $amountInCentavos,
+                            'currency' => 'PHP',
+                            'description' => "Payment for Multi-store Order",
+                            'name' => "NEMChow AI Multi-Vendor Payment",
+                            'quantity' => 1,
+                        ]
+                    ];
+
+                    $checkoutSession = $this->paymongoService->createCheckoutSession(
+                        $lineItems,
+                        route('transaction.success', ['transaction' => $transaction->id]),
+                        route('transaction.cancel', ['transaction' => $transaction->id]),
+                        "NEMChow AI Transaction #{$transaction->id}",
+                        [$request->payment_method]
+                    );
+
+                    $checkoutSessionId = $checkoutSession['id'] ?? null;
+                    $checkoutUrl = $checkoutSession['attributes']['checkout_url'] ?? null;
+                    if (is_string($checkoutSessionId) && is_string($checkoutUrl) && $checkoutUrl !== '') {
+                        foreach ($transaction->orders as $order) {
+                            $order->payment()->update(['checkout_session_id' => $checkoutSessionId]);
+                        }
+
+                        return $checkoutUrl;
+                    }
+
+                    throw new \Exception("Failed to initialize payment. Please try again.");
                 }
-                Payment::create($paymentData);
 
-                // Broadcast the new order event to the admin channel
-                broadcast(new OrderPlaced($order));
-
-                // Real-time notification to Admin
-                broadcast(new OrderStatusUpdated($order));
-
-                if (in_array($order->payment_method, ['gcash', 'paymaya'])) {
-                    // $order->user->notify(new PaymentReceiptNotification($order));
-                }
-
-                // Real-time notification would go here
-                // broadcast(new OrderStatusUpdated($order));
+                return null;
             });
 
-            return redirect()->route('orders.index')->with('success', 'Order placed successfully!');
+            if ($checkoutUrl) {
+                return Inertia::location($checkoutUrl);
+            }
+
+            return redirect()->route('orders.index')->with('success', 'Orders placed successfully!');
+
         } catch (\Exception $e) {
+            Log::error('Order Creation Failed', ['message' => $e->getMessage()]);
+
+            if ($request->expectsJson()) {
+                return response()->json(['error' => $e->getMessage()], 500);
+            }
+
             return back()->withErrors(['error' => $e->getMessage()]);
         }
     }
@@ -150,6 +222,34 @@ class OrderController extends Controller
             return back()->with('success', 'Order confirmed as delivered!');
         } catch (\Exception $e) {
             return back()->withErrors(['error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Cancel the order if it's still pending.
+     */
+    public function cancel(Order $order)
+    {        if ($order->user_id !== Auth::id()) {
+            return back()->with('error', 'Unauthorized action.');
+        }
+
+        if (!$order->canBeCancelledByClient()) {
+            return back()->with('error', 'Order cannot be cancelled as it is already being processed.');
+        }
+
+        try {
+            DB::transaction(function () use ($order) {
+                // Restore stock for each item
+                foreach ($order->orderItems as $item) {
+                    $item->menuItem()->increment('current_stock', $item->quantity);
+                }
+
+                $order->update(['status' => Order::STATUS_CANCELLED]);
+            });
+
+            return back()->with('success', 'Order has been cancelled successfully.');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Failed to cancel order: ' . $e->getMessage());
         }
     }
 

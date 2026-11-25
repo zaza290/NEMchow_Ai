@@ -12,10 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('menu_items', function (Blueprint $table) {
-            $table->integer('daily_target_stock')->default(50)->after('price');
-            $table->integer('current_stock')->default(50)->after('daily_target_stock');
-            // We can drop expiration_date and stock_count later if desired, 
-            // but for now let's just add the new fields.
+            if (!Schema::hasColumn('menu_items', 'daily_target_stock')) {
+                $table->integer('daily_target_stock')->default(50)->after('price');
+            }
+            if (!Schema::hasColumn('menu_items', 'current_stock')) {
+                $table->integer('current_stock')->default(50)->after('daily_target_stock');
+            }
         });
     }
 

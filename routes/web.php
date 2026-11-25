@@ -1,4 +1,11 @@
 <?php
+use App\Http\Controllers\Auth\FaceEnrollmentController;
+use App\Http\Controllers\Auth\FaceLoginController;
+use App\Http\Controllers\Auth\VendorAuthenticatedSessionController;
+use App\Http\Controllers\Vendor as Vendor;
+use App\Http\Controllers\AiChatController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\RatingController;
@@ -13,16 +20,92 @@ Route::get('/', fn() => Inertia::render('Welcome'))->name('home');
 // Auth routes (from Breeze)
 require __DIR__.'/auth.php';
 
-// Unified Dashboard route for all authenticated users
+// Unified Dashboard route: sends each role to its own home.
 Route::middleware(['auth'])->get('/dashboard', function () {
     $user = auth()->user();
-    if ($user && method_exists($user, 'isAdmin') && $user->isAdmin()) {
+
+    // Store operators go to the vendor dashboard.
+    if ($user->isVendorAccount()) {
+        return redirect()->route('vendor.dashboard');
+    }
+
+    // System administrators go to the admin console.
+    if ($user->isAdmin()) {
         return redirect()->route('admin.dashboard');
     }
+
     return redirect()->route('stores.index');
 })->name('dashboard');
 
+// ---------------------------------------------------------------------------
+// Vendor portal
+// ---------------------------------------------------------------------------
+Route::middleware('guest')->group(function () {
+    Route::get('/vendor/login', [VendorAuthenticatedSessionController::class, 'create'])->name('vendor.login');
+    Route::post('/vendor/login', [VendorAuthenticatedSessionController::class, 'store']);
+});
+
+Route::middleware(['auth', 'vendor'])->prefix('vendor')->name('vendor.')->group(function () {
+    Route::get('/dashboard', [Vendor\DashboardController::class, 'index'])->name('dashboard');
+
+    // POS - the vendor's own store only.
+    Route::get('/pos', [Vendor\PosController::class, 'index'])->name('pos.index');
+    Route::post('/pos', [Vendor\PosController::class, 'store'])->name('pos.store');
+    Route::get('/pos/{order}/payment-success', [Vendor\PosController::class, 'paymentSuccess'])->name('pos.payment-success');
+    Route::get('/pos/{order}/payment-cancel', [Vendor\PosController::class, 'paymentCancel'])->name('pos.payment-cancel');
+    // Printable receipt for a walk-in sale (auto-shown after payment, and used
+    // as the "reprint" target from orders / recent sales).
+    Route::get('/pos/{order}/receipt', [Vendor\PosController::class, 'receipt'])->name('pos.receipt');
+
+    // Inventory - stock levels, stock in/out, low-stock warnings.
+    Route::get('/inventory', [Vendor\InventoryController::class, 'index'])->name('inventory.index');
+    Route::post('/inventory', [Vendor\InventoryController::class, 'store'])->name('inventory.store');
+    Route::patch('/inventory/{menuItem}', [Vendor\InventoryController::class, 'update'])->name('inventory.update');
+    Route::post('/inventory/{menuItem}/adjust', [Vendor\InventoryController::class, 'adjust'])->name('inventory.adjust');
+    Route::delete('/inventory/{menuItem}', [Vendor\InventoryController::class, 'destroy'])->name('inventory.destroy');
+
+    // Menu management - items, prices, availability, images.
+    Route::get('/menu', [Vendor\MenuController::class, 'index'])->name('menu.index');
+    Route::post('/menu', [Vendor\MenuController::class, 'store'])->name('menu.store');
+    Route::patch('/menu/{menuItem}', [Vendor\MenuController::class, 'update'])->name('menu.update');
+    Route::patch('/menu/{menuItem}/availability', [Vendor\MenuController::class, 'toggleAvailability'])->name('menu.availability');
+    Route::delete('/menu/{menuItem}', [Vendor\MenuController::class, 'destroy'])->name('menu.destroy');
+
+    // Incoming orders + status updates.
+    Route::get('/orders', [Vendor\OrderController::class, 'index'])->name('orders.index');
+    Route::patch('/orders/{order}/status', [Vendor\OrderController::class, 'updateStatus'])->name('orders.status');
+
+    // Sales reports + CSV export.
+    Route::get('/reports', [Vendor\ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/export', [Vendor\ReportController::class, 'export'])->name('reports.export');
+
+    // Store profile / settings.
+    Route::get('/settings', [Vendor\SettingController::class, 'index'])->name('settings.index');
+    Route::patch('/settings', [Vendor\SettingController::class, 'update'])->name('settings.update');
+
+    // Own profile.
+    Route::get('/profile', [Vendor\ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [Vendor\ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [Vendor\ProfileController::class, 'updatePassword'])->name('profile.password');
+});
+
+// ---------------------------------------------------------------------------
+// Face verification ("sign in with face" + enrollment)
+// ---------------------------------------------------------------------------
+Route::middleware('guest')->group(function () {
+    Route::get('/face-login', [FaceLoginController::class, 'create'])->name('face.login');
+    Route::post('/face-login', [FaceLoginController::class, 'store']);
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/face/enroll', [FaceEnrollmentController::class, 'edit'])->name('face.enroll');
+    Route::post('/face/enroll', [FaceEnrollmentController::class, 'store']);
+    Route::delete('/face/enroll', [FaceEnrollmentController::class, 'destroy'])->name('face.remove');
+});
+
+// ---------------------------------------------------------------------------
 // Customer Routes
+// ---------------------------------------------------------------------------
 Route::middleware(['auth'])->group(function () {
     Route::get('/stores', [StoreController::class, 'index'])->name('stores.index');
     Route::get('/stores/{store}', [StoreController::class, 'show'])->name('stores.show');
@@ -30,42 +113,66 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::patch('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
     Route::get('/orders/{order}/receipt', function (Order $order) {
-        // TODO: Add authorization check to ensure only the user who owns the order or an admin can view it.
+        $user = auth()->user();
+
+        $ownsOrder = $order->user_id === $user->id;
+        $isAdmin = $user->isAdmin();
+        $isStoreVendor = $user->store_id && (int) $user->store_id === (int) $order->store_id;
+
+        abort_unless($ownsOrder || $isAdmin || $isStoreVendor, 403);
+
         $order->load(['user', 'store', 'orderItems.menuItem', 'payment']);
         return Inertia::render('Orders/Receipt', ['order' => $order]);
     })->name('orders.receipt');
     Route::patch('/orders/{order}/confirm-delivery', [OrderController::class, 'confirmDelivery'])->name('orders.confirm-delivery');
 
+    // PayMongo Payment Routes (Multi-Vendor Transaction)
+    Route::get('/transactions/{transaction}/success', [PaymentController::class, 'transactionSuccess'])->name('transaction.success');
+    Route::get('/transactions/{transaction}/cancel', [PaymentController::class, 'transactionCancel'])->name('transaction.cancel');
+
     Route::post('/orders/{order}/ratings', [RatingController::class, 'store'])->name('ratings.store');
+
+    // NEMChow AI assistant
+    Route::post('/ai/chat', [AiChatController::class, 'chat'])
+        ->middleware('throttle:30,1')
+        ->name('ai.chat');
+
+    // Cart Routes (Database Backed)
+    Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+    Route::post('/cart', [CartController::class, 'store'])->name('cart.store');
+    Route::patch('/cart/{id}', [CartController::class, 'update'])->name('cart.update');
+    Route::delete('/cart/{id}', [CartController::class, 'destroy'])->name('cart.destroy');
+    Route::delete('/cart', [CartController::class, 'clear'])->name('cart.clear');
 });
 
-// Admin Routes
+// ---------------------------------------------------------------------------
+// Admin Routes - system administration only.
+// POS / Inventory / per-store menu editing now live in the vendor portal.
+// ---------------------------------------------------------------------------
 Route::get('/admin/login', function () {
     return Inertia::render('Admin/Login');
 })->name('admin.login');
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/pos', [Admin\PosController::class, 'index'])->name('pos.index');
-    Route::post('/pos', [Admin\PosController::class, 'store'])->name('pos.store');
-    Route::get('/inventory', [Admin\InventoryController::class, 'index'])->name('inventory.index');
-    Route::post('/inventory/bulk-update', [Admin\InventoryController::class, 'bulkUpdate'])->name('inventory.bulk-update');
-    Route::patch('/inventory/menu-items/{menu}', [Admin\InventoryController::class, 'update'])->name('inventory.update');
-    Route::patch('/inventory', [Admin\InventoryController::class, 'updateByRequest'])->name('inventory.update-fallback');
 
-    // Store Management
+    // Store Management (approve / suspend / create stores).
     Route::resource('stores', Admin\StoreController::class);
 
-    // Menu Management
-    Route::resource('stores.menus', Admin\MenuController::class);
-
-    // Order Management
+    // Order oversight (read-only monitoring of every store's orders).
     Route::get('/orders', [Admin\OrderController::class, 'index'])->name('orders.index');
     Route::patch('/orders/{order}/status', [Admin\OrderController::class, 'updateStatus'])->name('orders.status');
     Route::patch('/orders/{order}/verify-payment', [Admin\OrderController::class, 'verifyPayment'])->name('orders.verify-payment');
 
-    // User Management
+    // System-wide payments.
+    Route::get('/payments', [Admin\PaymentController::class, 'index'])->name('payments.index');
+
+    // System-wide income per store.
+    Route::get('/income-per-store', [Admin\IncomePerStoreController::class, 'index'])->name('income-per-store.index');
+
+    // User + vendor account management.
     Route::resource('users', Admin\UserController::class)->except(['create', 'store']);
     Route::patch('/users/{user}', [Admin\UserController::class, 'update'])->name('users.update');
 });

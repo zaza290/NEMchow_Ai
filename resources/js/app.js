@@ -1,6 +1,10 @@
 import '../css/app.css';
 import './bootstrap';
 
+// Bootstrap Icons — icon FONT only (no Bootstrap CSS framework, which would
+// clash with Tailwind). Usage: <i class="bi bi-cart"></i>
+import 'bootstrap-icons/font/bootstrap-icons.css';
+
 import { createInertiaApp } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, h } from 'vue';
@@ -22,6 +26,7 @@ createInertiaApp({
             .mount(el);
     },
     progress: {
-        color: '#4B5563',
+        // Matches --color-primary in resources/css/app.css (flat blue theme).
+        color: '#3576B8',
     },
 });

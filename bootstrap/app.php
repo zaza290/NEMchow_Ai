@@ -24,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // 3. Yung ginawa mong Admin Middleware
         $middleware->alias([
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
+            'vendor' => \App\Http\Middleware\VendorMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

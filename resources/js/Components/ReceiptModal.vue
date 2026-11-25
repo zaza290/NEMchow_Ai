@@ -1,16 +1,16 @@
 <template>
-  <div v-if="show" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto no-print">
-    <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-md overflow-hidden animate-fade-in-up">
-      <div class="p-8 border-b border-slate-100 flex items-center justify-between">
+  <div v-if="show" class="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 overflow-y-auto no-print">
+    <div class="max-h-[calc(100vh-1rem)] w-full max-w-sm overflow-y-auto bg-white rounded-xl border border-[var(--color-border)] animate-fade-in-up sm:max-w-md">
+      <div class="p-4 sm:p-8 border-b border-slate-100 flex items-center justify-between">
         <h3 class="text-xl font-black text-slate-900 tracking-tight">Receipt Generated</h3>
-        <button @click="$emit('close')" class="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 hover:text-rose-500 transition-colors">✕</button>
+        <button @click="$emit('close')" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-slate-400 hover:text-rose-500 transition-colors" aria-label="Close receipt"><i class="bi" :class="icons.ui.close"></i></button>
       </div>
 
-      <div class="p-8">
+      <div class="p-4 sm:p-8">
         <!-- Receipt Preview -->
-        <div id="receipt-content" class="receipt-paper bg-white p-8 shadow-inner border border-slate-100 mx-auto">
+        <div id="receipt-content" class="receipt-paper bg-white p-8 border border-slate-100 mx-auto">
           <div class="text-center space-y-2 mb-6">
-            <h1 class="text-lg font-black tracking-tighter uppercase">NEMSU Chow Zone</h1>
+            <h1 class="text-lg font-black tracking-tighter uppercase">NEMChow AI</h1>
             <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{{ storeName }}</p>
             <div class="text-[9px] font-mono text-slate-400">
               {{ formatDateTime(new Date()) }}<br/>
@@ -57,9 +57,9 @@
         <div class="mt-8 flex gap-4">
           <button
             @click="printReceipt"
-            class="flex-1 py-4 bg-blue-600 text-white text-xs font-black uppercase tracking-widest rounded-2xl shadow-lg shadow-blue-500/30 hover:bg-blue-700 transition-all active:scale-95 flex items-center justify-center gap-2"
+            class="flex-1 py-4 bg-blue-600 text-white text-xs font-black uppercase tracking-widest rounded-2xl hover:bg-blue-700 transition-all active:scale-95 flex items-center justify-center gap-2"
           >
-            <span>🖨️</span> Print Receipt
+            <i class="bi" :class="icons.ui.print"></i> Print Receipt
           </button>
           <button
             @click="$emit('close')"
@@ -74,6 +74,8 @@
 </template>
 
 <script setup>
+import { icons } from '@/config/icons'
+
 const props = defineProps({
   show: Boolean,
   storeName: String,
@@ -131,7 +133,6 @@ const printReceipt = () => {
     margin: 0;
     padding: 10px;
     border: none;
-    box-shadow: none;
   }
 }
 

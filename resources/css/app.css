@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,66 +6,426 @@
 
 @layer base {
   :root {
-    --primary-main: #2563eb;
-    --primary-light: #60a5fa;
-    --primary-dark: #1e40af;
-    --glass-bg: rgba(255, 255, 255, 0.7);
-    --glass-border: rgba(255, 255, 255, 0.3);
-    --shadow-soft: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    --shadow-premium: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-    --shadow-3d: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    /* ===================================================================
+       DEEP BLUE UNIVERSITY THEME — single source of truth for the whole app.
+       Content areas are white / very light blue; navigation (sidebar + top
+       bar) uses the deep university blue. Separation is done with 1px solid
+       borders.
+
+       WCAG AA check (normal text needs >= 4.5:1):
+         --color-text        #0F172A on --color-background #FFFFFF = 17.9:1
+         --color-text        #0F172A on --color-surface    #F5F8FC = 17.1:1
+         --color-text-muted  #475569 on --color-background #FFFFFF =  7.5:1
+         #FFFFFF on --color-primary        #1E3A8A = 10.4:1  (button/sidebar)
+         #FFFFFF on --color-primary-hover  #0B2A5B = 13.9:1
+         --color-text-sidebar #DBEAFE on --color-primary #1E3A8A =  9.3:1
+       =================================================================== */
+    --color-primary:         #1E3A8A;  /* deep university blue */
+    --color-primary-hover:   #0B2A5B;  /* darker blue (hover / pressed) */
+    --color-primary-light:   #DBEAFE;  /* soft blue tint (active nav, badges) */
+    --color-focus:           #3B82F6;  /* bright accent for focus rings */
+    --color-background:      #FFFFFF;
+    --color-surface:         #F5F8FC;  /* very light blue content background */
+    --color-border:          #D9E4F2;
+    --color-text:            #0F172A;
+    --color-text-muted:      #475569;
+
+    --color-success:         #15803D;  /* 5.12:1 on white */
+    --color-danger:          #B91C1C;  /* 6.48:1 on white */
+    --color-warning:         #B45309;  /* 5.02:1 on white */
+    --color-on-primary:      #FFFFFF;
+
+    /* ---- Deep-blue navigation (sidebar / top bar) ---------------------- */
+    --color-sidebar-bg:      #1E3A8A;
+    --color-sidebar-bg-deep: #0B2A5B;
+    --color-sidebar-text:    #DBEAFE;
+    --color-sidebar-hover:   rgba(255, 255, 255, 0.12);
+    --color-sidebar-active:  rgba(255, 255, 255, 0.20);
+
+    /* ---- Legacy aliases -------------------------------------------------
+       Kept so every existing component keeps working untouched; they now
+       resolve to the tokens above. */
+    --color-bg-base:         var(--color-surface);
+    --color-bg-surface:      var(--color-background);
+    --color-bg-subtle:       var(--color-primary-light);
+    --color-text-primary:    var(--color-text);
+    --color-text-secondary:  var(--color-text-muted);
+    --color-accent:          var(--color-primary);
+    --color-accent-hover:    var(--color-primary-hover);
+    --color-accent-soft:     var(--color-primary-light);
+    --color-accent-text:     var(--color-primary);
+    --color-brand:           var(--color-primary);
+    --color-brand-hover:     var(--color-primary-hover);
+    --color-on-accent:       var(--color-on-primary);
+
+    /* Food accent stays as a highlight only (never used for body text). */
+    --color-food:            #F59E0B;
+    --color-on-food:         #1B2A41;
+    --color-food-text:       #92400E;  /* 7.09:1 on white */
+
+    /* 4.2 - Typography Scale */
+    --font-family-base:    'Inter', 'Poppins', system-ui, sans-serif;
+    --font-family-heading: 'Poppins', 'Inter', system-ui, sans-serif;
+    --font-size-xs:       0.75rem;
+    --font-size-sm:       0.875rem;
+    --font-size-base:     1rem;
+    --font-size-lg:       1.125rem;
+    --font-size-xl:       1.25rem;
+    --font-size-2xl:      1.5rem;
+    --font-size-3xl:      1.875rem;
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold:   700;
+    --line-height-tight:  1.3;
+    --line-height-base:   1.6;
+
+    /* 4.3 - Spacing & Shape */
+    --radius-sm:   4px;
+    --radius-md:   8px;
+    --radius-lg:   12px;
+    --radius-xl:   16px;
+    --space-1: 4px;  --space-2: 8px;   --space-3: 12px;
+    --space-4: 16px; --space-5: 24px;  --space-6: 32px;
+    --space-7: 48px; --space-8: 64px;
+  }
+
+  /* Dark mode — same blue family, deep navy surfaces (flat, no shadows). */
+  .dark,
+  [data-theme="dark"] {
+    --color-primary:         #60A5FA;  /* bright blue for links/accents on dark */
+    --color-primary-hover:   #93C5FD;
+    --color-primary-light:   #1B2E52;  /* soft blue tint surface */
+    --color-focus:           #60A5FA;
+    --color-background:      #0B1A33;  /* deep navy content bg */
+    --color-surface:         #0E2140;  /* card surface */
+    --color-border:          #24395E;  /* blue-tinted border */
+    --color-text:            #E5EDF9;
+    --color-text-muted:      #A9BBD6;
+
+    --color-success:         #4ADE80;
+    --color-danger:          #F87171;
+    --color-warning:         #FBBF24;
+    --color-on-primary:      #06122A;
+
+    --color-sidebar-bg:      #0B1A33;
+    --color-sidebar-bg-deep: #071227;
+    --color-sidebar-text:    #DBEAFE;
+    --color-sidebar-hover:   rgba(96, 165, 250, 0.14);
+    --color-sidebar-active:  rgba(96, 165, 250, 0.24);
+
+    --color-food:            #F59E0B;
+    --color-on-food:         #0B1A33;
+    --color-food-text:       #FCD34D;
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased overflow-x-hidden;
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    @apply bg-[var(--color-bg-base)] text-[var(--color-text-primary)] antialiased overflow-x-hidden;
+    font-family: var(--font-family-base);
     -webkit-tap-highlight-color: transparent;
+    line-height: var(--line-height-base);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-family-heading);
+    font-weight: var(--font-weight-bold);
+  }
+
+  /* Accessible focus ring for every interactive element (buttons, links, inputs, nav) */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  ::selection {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  /* -------------------------------------------------------------------------
+     FLAT DESIGN ENFORCEMENT
+     Nothing in the app may cast a shadow or paint a gradient. These rules use
+     !important so they also beat the per-component styles defined inside the
+     Vue <style> blocks (which have a higher specificity than `*`).
+     ------------------------------------------------------------------------- */
+  *, *::before, *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  /* Any leftover `shadow-*` / `drop-shadow-*` / `glass-card` markup cannot
+     paint a shadow or a blur; separation stays on the 1px borders. */
+  [class*="shadow"],
+  .glass-card {
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    filter: none !important;
+  }
+
+  /* Kill every Tailwind gradient utility (bg-gradient-to-*, from-*, via-*,
+     to-*) and any raw CSS gradient left in a component style block. */
+  [class*="bg-gradient"],
+  [class*="bg-linear"] {
+    background-image: none !important;
   }
 }
 
 @layer components {
+  @media (max-width: 767px) {
+    :root {
+      --mobile-cyan: #19B8D7;
+      --mobile-cyan-dark: #087E9C;
+      --mobile-cyan-soft: #E7FAFD;
+      --mobile-ink: #18384A;
+      --mobile-surface: #FFFFFF;
+      --mobile-background: #F3FBFC;
+    }
+
+    .app-root,
+    .app-mobile-main {
+      background: var(--mobile-background) !important;
+    }
+
+    .app-mobile-main {
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    }
+
+    .mobile-app-header {
+      background: #FFFFFF !important;
+      border-bottom: 1px solid #D9EEF2 !important;
+      padding-left: max(12px, env(safe-area-inset-left));
+      padding-right: max(12px, env(safe-area-inset-right));
+    }
+
+    .mobile-app-header button {
+      background: var(--mobile-cyan-soft) !important;
+      color: var(--mobile-cyan-dark) !important;
+    }
+
+    .mobile-bottom-nav {
+      height: calc(70px + env(safe-area-inset-bottom));
+      background: #FFFFFF !important;
+      border: 1px solid #D9EEF2 !important;
+      border-radius: 18px 18px 0 0;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .mobile-bottom-nav a,
+    .mobile-bottom-nav button {
+      color: #87A6AF !important;
+    }
+
+    .mobile-bottom-nav .text-nc-accent-text,
+    .mobile-bottom-nav .bg-nc-accent-soft {
+      color: var(--mobile-cyan-dark) !important;
+      background: var(--mobile-cyan-soft) !important;
+    }
+
+    .auth-root {
+      background: #56CBE3 !important;
+      min-height: 100dvh;
+      align-items: flex-start;
+      padding-top: max(10px, env(safe-area-inset-top));
+    }
+
+    .auth-card-wrap {
+      max-height: calc(100dvh - 20px);
+    }
+
+    .auth-card-wrap > div {
+      background: #FFFFFF !important;
+      border: 0 !important;
+      border-radius: 18px !important;
+    }
+
+    .auth-root [class*="bg-nc-accent"] {
+      background: var(--mobile-cyan) !important;
+    }
+
+    .auth-root input {
+      background: #EAF8FB !important;
+      border: 1px solid #D6EEF3 !important;
+      border-radius: 10px !important;
+    }
+
+    .auth-root button[type="submit"] {
+      background: #FFAD32 !important;
+      color: #FFFFFF !important;
+      border-radius: 10px !important;
+    }
+
+    .store-page,
+    .stores-page {
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    .store-show-hero {
+      margin-left: -12px;
+      margin-right: -12px;
+      width: calc(100% + 24px);
+      background: var(--mobile-cyan) !important;
+      border-radius: 0 0 18px 18px !important;
+    }
+
+    .menu-card {
+      min-height: 96px;
+      background: #FFFFFF !important;
+      border: 1px solid #D9EEF2 !important;
+      border-radius: 14px !important;
+    }
+
+    .menu-card-image {
+      width: 80px;
+      height: 80px;
+    }
+
+    .mobile-store-name {
+      max-width: 92%;
+    }
+  }
+
+  /* Unified Card Component — solid surface + 1px border (no shadow). */
+  .cz-card {
+    @apply rounded-[var(--radius-lg)];
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
+  }
+
+  .cz-card:hover {
+    border-color: var(--color-primary);
+  }
+
+  /* Legacy alias: `glass-card` used to be a translucent blur + shadow.
+     It is now a flat opaque surface with a 1px border, so any remaining
+     markup renders flat instead of invisible. */
   .glass-card {
-    @apply bg-white/70 backdrop-blur-lg border border-white/30;
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
   }
 
-  /* Premium App-like Cards */
-  .app-card {
-    @apply bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700/50 transition-all duration-300;
+  /* Flat Button Component */
+  .cz-btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[var(--radius-md)] font-semibold transition-colors duration-150;
   }
 
-  .app-card:active {
-    @apply scale-[0.98] bg-slate-50 dark:bg-slate-700/50;
+  .cz-btn-primary {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    border: 1px solid var(--color-primary);
   }
 
-  /* Fixed Bottom Nav Blur */
-  .bottom-nav-blur {
-    @apply fixed bottom-0 left-0 right-0 z-[100] bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-t border-slate-100 dark:border-slate-800 pb-safe;
-  }
-  
-  .premium-shadow {
-    box-shadow: var(--shadow-premium);
+  .cz-btn-primary:hover {
+    background-color: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
   }
 
-  .shadow-3d {
-    box-shadow: var(--shadow-3d);
-    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+  .cz-btn-secondary {
+    background-color: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border);
   }
 
-  .shadow-3d:hover {
-    transform: translateY(-8px) scale(1.02);
-    box-shadow: 0 30px 40px -10px rgba(0, 0, 0, 0.15);
+  .cz-btn-secondary:hover {
+    background-color: var(--color-primary-light);
+    border-color: var(--color-primary);
   }
 
-  .btn-premium {
-    @apply relative overflow-hidden px-6 py-2.5 rounded-xl font-semibold transition-all duration-300 active:scale-95;
-    background: linear-gradient(135deg, var(--primary-main), var(--primary-dark));
-    color: white;
-    box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+  .cz-btn-ghost {
+    background-color: transparent;
+    color: var(--color-text-secondary);
   }
 
-  .btn-premium:hover {
-    @apply -translate-y-0.5;
-    box-shadow: 0 8px 25px rgba(37, 99, 235, 0.4);
+  .cz-btn-ghost:hover {
+    background-color: var(--color-primary-light);
+    color: var(--color-text-primary);
+  }
+
+  .cz-btn-danger {
+    background-color: var(--color-bg-surface);
+    color: var(--color-danger);
+    border: 1px solid var(--color-danger);
+  }
+
+  .cz-btn-danger:hover {
+    background-color: var(--color-danger);
+    color: #FFFFFF;
+  }
+
+  /* Flat Input Component */
+  .cz-input {
+    @apply w-full px-4 py-3 rounded-[var(--radius-md)] text-sm focus:outline-none transition-colors duration-150;
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text-primary);
+  }
+
+  .cz-input::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  .cz-input:focus {
+    border-color: var(--color-primary);
+    outline: 2px solid var(--color-primary);
+    outline-offset: 0;
+  }
+
+  /* Flat Badge Component — solid tints, no shadows */
+  .cz-badge {
+    @apply inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider;
+  }
+
+  .cz-badge-success {
+    background-color: var(--color-primary-light);
+    color: var(--color-success);
+  }
+  .cz-badge-warning {
+    background-color: var(--color-primary-light);
+    color: var(--color-warning);
+  }
+  .cz-badge-error {
+    background-color: var(--color-primary-light);
+    color: var(--color-danger);
+  }
+  .cz-badge-info {
+    background-color: var(--color-primary-light);
+    color: var(--color-primary);
+  }
+  .cz-badge-default {
+    background-color: var(--color-primary-light);
+    color: var(--color-text-secondary);
+  }
+  .cz-badge-food {
+    background-color: var(--color-primary-light);
+    color: var(--color-food-text);
+  }
+
+  /* Link: primary blue with hover/active states (WCAG AA on light bg) */
+  .cz-link {
+    color: var(--color-primary);
+    font-weight: var(--font-weight-semibold);
+    transition: color 150ms ease;
+  }
+  .cz-link:hover {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+  }
+
+  /* Navigation item: active = primary; hover = light blue surface */
+  .cz-nav-item {
+    color: var(--color-text-secondary);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .cz-nav-item:hover {
+    background-color: var(--color-primary-light);
+    color: var(--color-primary);
+  }
+  .cz-nav-item.is-active {
+    background-color: var(--color-primary-light);
+    color: var(--color-primary);
+    font-weight: var(--font-weight-semibold);
   }
 }
 
@@ -74,15 +434,18 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Custom Utilities for Image Handling */
-.img-container {
-  @apply relative overflow-hidden bg-slate-100;
+/* Custom Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
-
-.img-cover {
-  @apply absolute inset-0 w-full h-full object-cover transition-transform duration-700;
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
 }
-
-.img-container:hover .img-cover {
-  @apply scale-110;
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--color-border);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-text-muted);
 }

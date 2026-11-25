@@ -5,6 +5,7 @@ import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
+import UserAvatar from '@/Components/UserAvatar.vue';
 import { Link } from '@inertiajs/vue3';
 
 const showingNavigationDropdown = ref(false);
@@ -52,6 +53,11 @@ const showingNavigationDropdown = ref(false);
                                                 type="button"
                                                 class="inline-flex items-center rounded-md border border-transparent bg-white px-3 py-2 text-sm font-medium leading-4 text-gray-500 transition duration-150 ease-in-out hover:text-gray-700 focus:outline-none"
                                             >
+                                                <UserAvatar
+                                                    :src="$page.props.auth.user.avatar"
+                                                    :name="$page.props.auth.user.name"
+                                                    class="mr-2 h-8 w-8 rounded-md bg-slate-500"
+                                                />
                                                 {{ $page.props.auth.user.name }}
 
                                                 <svg
@@ -91,7 +97,7 @@ const showingNavigationDropdown = ref(false);
                                 :href="route('logout')"
                                 method="post"
                                 as="button"
-                                class="ml-3 inline-flex items-center rounded-md bg-red-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-600 focus:outline-none"
+                                class="ml-3 inline-flex items-center rounded-md bg-red-500 px-3 py-2 text-sm font-semibold text-white hover:bg-red-600 focus:outline-none"
                                 title="Logout"
                             >
                                 Logout
@@ -163,6 +169,11 @@ const showingNavigationDropdown = ref(false);
                         class="border-t border-gray-200 pb-1 pt-4"
                     >
                         <div class="px-4">
+                            <UserAvatar
+                                :src="$page.props.auth.user.avatar"
+                                :name="$page.props.auth.user.name"
+                                class="mb-3 h-12 w-12 rounded-lg bg-slate-500"
+                            />
                             <div
                                 class="text-base font-medium text-gray-800"
                             >
@@ -191,7 +202,7 @@ const showingNavigationDropdown = ref(false);
 
             <!-- Page Heading -->
             <header
-                class="bg-white shadow"
+                class="bg-white border border-[var(--color-border)]"
                 v-if="$slots.header"
             >
                 <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">

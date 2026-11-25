@@ -98,48 +98,45 @@ class StoreSeeder extends Seeder
                 'name' => 'FRESH FRUIT SALAD & SHAKE',
                 'image' => '/images/store10.jpg',
                 'menu' => [
+                    ['name' => 'Fruit Salad', 'price' => 50],
                     ['name' => 'Fruit Shake', 'price' => 45],
                 ],
             ],
             [
-                'name' => "JAC N' JELL FOOD HOUSE",
+                'name' => 'MERIENDA DE NEMSU',
                 'image' => '/images/store11.jpg',
                 'menu' => [
-                    ['name' => 'Siomai Rice with Bagoong', 'price' => 55],
-                    ['name' => 'Lemonade Juice', 'price' => 30],
-                    ['name' => 'Sandwich Bread', 'price' => 25],
+                    ['name' => 'Banana Cue', 'price' => 20],
+                    ['name' => 'Turon', 'price' => 20],
+                    ['name' => 'Camote Cue', 'price' => 20],
                 ],
             ],
             [
                 'name' => 'SWEET CORNER',
                 'image' => '/images/store12.jpg',
                 'menu' => [
-                    ['name' => 'Mais Con Yellow', 'price' => 35],
-                    ['name' => 'Sweet Corn Pudding and Cakes', 'price' => 40],
-                    ['name' => 'Sweet Corn Popcorn', 'price' => 30],
-                    ['name' => 'Chao Fan SweetCorn Rice', 'price' => 45],
+                    ['name' => 'Halo-Halo', 'price' => 55],
+                    ['name' => 'Leche Flan', 'price' => 40],
                 ],
             ],
         ];
 
         foreach ($stores as $storeData) {
-            $store = Store::create([
-                'name' => $storeData['name'],
-                'slug' => Str::slug($storeData['name']),
-                'description' => 'Welcome to ' . $storeData['name'],
-                'image' => $storeData['image'] ?? '/images/store' . rand(1, 12) . '.jpg',
-                'is_open' => true,
-            ]);
+            $menu = $storeData['menu'];
+            unset($storeData['menu']);
+            $storeData['slug'] = Str::slug($storeData['name']);
+            $store = Store::updateOrCreate(['slug' => $storeData['slug']], $storeData);
 
-            foreach ($storeData['menu'] as $item) {
-                MenuItem::create([
-                    'store_id' => $store->id,
-                    'name' => $item['name'],
-                    'price' => $item['price'],
-                    'current_stock' => random_int(10, 50),
-                    'daily_target_stock' => 50,
-                    'is_available' => true,
-                ]);
+            foreach ($menu as $item) {
+                MenuItem::updateOrCreate(
+                    ['store_id' => $store->id, 'name' => $item['name']],
+                    [
+                        'price' => $item['price'],
+                        'current_stock' => 100,
+                        'is_available' => true,
+                        'status' => 'fresh'
+                    ]
+                );
             }
         }
     }

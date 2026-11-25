@@ -1,7 +1,7 @@
 <template>
   <div class="forbidden-root">
     <div class="card">
-      <div class="icon">🚧</div>
+      <div class="icon"><i class="bi" :class="icons.auth.obstacle" aria-hidden="true"></i></div>
       <h1 class="title">403 · Access Denied</h1>
       <p class="desc">This section is for Admin only. Please login using an admin account.</p>
 
@@ -16,45 +16,49 @@
 
 <script setup>
 import { Link } from '@inertiajs/vue3'
+import { icons } from '@/config/icons'
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap');
-
 * { box-sizing: border-box; }
 .forbidden-root {
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0f172a;
-  font-family: 'DM Sans', sans-serif;
+  background-color: var(--color-primary);
+  font-family: var(--font-family-base);
 }
 .card {
-  background: white;
-  border-radius: 16px;
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
   width: 100%;
   max-width: 520px;
   padding: 2rem;
   text-align: center;
-  box-shadow: 0 10px 40px rgba(0,0,0,0.3);
 }
 .icon { font-size: 3rem; margin-bottom: 0.5rem; }
-.title { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; color: #0f172a; }
-.desc { color: #64748b; margin-top: 0.25rem; margin-bottom: 1rem; }
+.title { font-family: var(--font-family-heading); font-size: 1.6rem; font-weight: 800; color: var(--color-text); }
+.desc { color: var(--color-text-muted); margin-top: 0.25rem; margin-bottom: 1rem; }
 .actions { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
 .btn {
   padding: 0.6rem 1rem;
   border-radius: 10px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
   text-decoration: none;
-  color: #374151;
+  color: var(--color-text);
+  background-color: var(--color-background);
   font-weight: 700;
   font-size: 0.85rem;
 }
+.btn:hover { border-color: var(--color-accent-text); color: var(--color-accent-hover); }
+.btn:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }
 .btn.primary {
-  background: #10b981;
-  color: white;
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
   border: none;
 }
+.btn.primary:hover { background-color: var(--color-accent-hover); color: var(--color-on-primary); }
+.btn.primary:focus-visible { outline: 2px solid var(--color-on-primary); outline-offset: 2px; }
 </style>

@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Artisan;
 
 use Illuminate\Support\Facades\Schedule;
 
-Schedule::command('inventory:reset-daily')->dailyAt('17:00');
+Schedule::command('inventory:reset-daily')->dailyAt('22:00');
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

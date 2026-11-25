@@ -1,130 +1,242 @@
 <template>
   <AdminLayout title="Users Management">
-    <div class="users-mgmt">
-      <!-- Header -->
-      <div class="mgmt-header">
-        <div>
-          <h2 class="mgmt-title">👥 Registered Users ({{ users.total }})</h2>
-          <p class="mgmt-sub">Manage NEMSU students and faculty accounts</p>
-        </div>
-        <div class="header-stats">
-          <div class="hs">
-            <span class="hs-val">{{ studentCount }}</span>
-            <span class="hs-label">Students</span>
+    <div class="users-mgmt space-y-10">
+
+      <!-- Stats Overview -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div class="group p-8 bg-white dark:bg-slate-900 rounded-xl hover:-translate-y-1.5 transition-all duration-500 border border-slate-200/60 dark:border-slate-800/60 flex items-center gap-8">
+          <div class="w-16 h-16 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-3xl transition-all duration-500 group-hover:rotate-12 group-hover:scale-110 text-blue-600 dark:text-blue-400">
+            <i class="bi" :class="icons.nav.users" aria-hidden="true"></i>
           </div>
-          <div class="hs-div"></div>
-          <div class="hs">
-            <span class="hs-val">{{ facultyCount }}</span>
-            <span class="hs-label">Faculty</span>
+          <div>
+            <div class="text-4xl font-black text-slate-900 dark:text-white tracking-tighter">{{ users.total }}</div>
+            <div class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mt-1">Total Registry</div>
           </div>
         </div>
-      </div>
 
-      <!-- Filters -->
-      <div class="filters-bar">
-        <div class="search-wrap">
-          <span class="si">🔍</span>
-          <input v-model="search" type="text" placeholder="Search by name or email..." class="search-input" />
+        <div class="group p-8 bg-white dark:bg-slate-900 rounded-xl hover:-translate-y-1.5 transition-all duration-500 border border-slate-200/60 dark:border-slate-800/60 flex items-center gap-8">
+          <div class="w-16 h-16 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-3xl transition-all duration-500 group-hover:rotate-12 group-hover:scale-110 text-emerald-600 dark:text-emerald-400">
+            <i class="bi" :class="icons.auth.person" aria-hidden="true"></i>
+          </div>
+          <div>
+            <div class="text-4xl font-black text-slate-900 dark:text-white tracking-tighter">{{ customerCount }}</div>
+            <div class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mt-1">Customers</div>
+          </div>
         </div>
-        <div class="filter-group">
-          <select v-model="roleFilter" class="filter-select">
-            <option value="">All Roles</option>
-            <option value="student">🎒 Student</option>
-            <option value="faculty">👨‍🏫 Faculty</option>
-          </select>
-          <select v-model="statusFilter" class="filter-select">
-            <option value="">All Status</option>
-            <option value="active">✅ Active</option>
-            <option value="inactive">❌ Inactive</option>
-          </select>
-        </div>
-      </div>
 
-      <!-- Table -->
-      <div class="table-card">
-        <table class="users-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Student ID</th>
-              <th>Department</th>
-              <th>Phone</th>
-              <th>Orders</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(user, i) in filteredUsers" :key="user.id">
-              <td class="num-cell">{{ i + 1 }}</td>
-              <td>
-                <div class="user-cell">
-                  <div class="user-avatar">{{ user.name[0] }}</div>
-                  <div>
-                    <div class="user-name">{{ user.name }}</div>
-                    <div class="user-joined">Joined {{ formatDate(user.created_at) }}</div>
+        <div class="group p-8 bg-white dark:bg-slate-900 rounded-xl hover:-translate-y-1.5 transition-all duration-500 border border-slate-200/60 dark:border-slate-800/60 flex items-center gap-8">
+          <div class="w-16 h-16 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-3xl transition-all duration-500 group-hover:rotate-12 group-hover:scale-110 text-blue-600 dark:text-blue-400">
+            <i class="bi" :class="icons.nav.stores" aria-hidden="true"></i>
+          </div>
+          <div>
+            <div class="text-4xl font-black text-slate-900 dark:text-white tracking-tighter">{{ vendorCount }}</div>
+            <div class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mt-1">Vendors</div>
+          </div>
+        </div>
+
+        <div class="group p-8 bg-white dark:bg-slate-900 rounded-xl hover:-translate-y-1.5 transition-all duration-500 border border-slate-200/60 dark:border-slate-800/60 flex items-center gap-8">
+          <div class="w-16 h-16 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-3xl transition-all duration-500 group-hover:rotate-12 group-hover:scale-110 text-slate-600 dark:text-slate-300">
+            <i class="bi" :class="icons.auth.shield" aria-hidden="true"></i>
+          </div>
+          <div>
+            <div class="text-4xl font-black text-slate-900 dark:text-white tracking-tighter">{{ adminCount }}</div>
+            <div class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mt-1">Admins</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Search & Filters -->
+      <section class="bg-white dark:bg-slate-900 p-8 rounded-xl border border-slate-200/60 dark:border-slate-800/60">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-8">
+          <div class="flex-1 max-w-2xl relative group">
+            <div class="absolute inset-y-0 left-6 flex items-center pointer-events-none text-slate-400 group-focus-within:text-blue-600 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <input
+              v-model="search"
+              type="text"
+              placeholder="Search by full name, email, or ID..."
+              class="w-full pl-16 pr-8 py-5 bg-slate-50 dark:bg-slate-800/50 border-none rounded-xl text-sm font-bold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-nc-focus transition-all placeholder:text-slate-400"
+            />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4">
+            <div class="flex items-center bg-slate-50 dark:bg-slate-800/50 p-1.5 rounded-xl border border-slate-100 dark:border-slate-800">
+              <select v-model="roleFilter" class="bg-transparent border-none text-[11px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 focus:ring-0 cursor-pointer pr-10">
+                <option value="">All Roles</option>
+                <option value="user">Customer</option>
+                <option value="student">Student</option>
+                <option value="faculty">Faculty</option>
+                <option value="vendor">Vendor</option>
+                <option value="vendor_admin">Vendor (legacy)</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+
+            <div class="flex items-center bg-slate-50 dark:bg-slate-800/50 p-1.5 rounded-xl border border-slate-100 dark:border-slate-800">
+              <select v-model="statusFilter" class="bg-transparent border-none text-[11px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 focus:ring-0 cursor-pointer pr-10">
+                <option value="">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+
+            <button @click="search = ''; roleFilter = ''; statusFilter = '';" class="p-4 bg-white dark:bg-slate-900 text-slate-400 hover:text-blue-600 rounded-xl border border-slate-100 dark:border-slate-800 transition-all active:scale-95">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Users Table -->
+      <section class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/60 dark:border-slate-800/60 overflow-hidden relative">
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left border-separate border-spacing-0">
+            <thead>
+              <tr class="bg-slate-50/50 dark:bg-slate-950/30">
+                <th class="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 dark:text-slate-600 border-b border-slate-100 dark:border-slate-800">Account User</th>
+                <th class="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 dark:text-slate-600 border-b border-slate-100 dark:border-slate-800">Role & Rank</th>
+                <th class="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 dark:text-slate-600 border-b border-slate-100 dark:border-slate-800">Engagement</th>
+                <th class="px-10 py-6 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 dark:text-slate-600 border-b border-slate-100 dark:border-slate-800">Status</th>
+                <th class="px-10 py-6 text-center text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 dark:text-slate-600 border-b border-slate-100 dark:border-slate-800">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-50 dark:divide-slate-800/50">
+              <tr v-for="user in filteredUsers" :key="user.id" class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-all duration-300 group">
+                <td class="px-10 py-8">
+                  <div class="flex items-center gap-6">
+                    <div class="relative group/avatar">
+                      <div class="w-14 h-14 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg font-black text-slate-500 dark:text-slate-400 group-hover/avatar:scale-105 transition-transform duration-500">
+                        {{ displayName(user).charAt(0).toUpperCase() || 'U' }}
+                      </div>
+                      <div :class="['absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white dark:border-slate-900', user.status === 'active' ? 'bg-emerald-500' : 'bg-slate-300']"></div>
+                    </div>
+                    <div class="flex flex-col">
+                      <span class="text-base font-black text-slate-900 dark:text-white group-hover:text-blue-600 transition-colors">{{ displayName(user) }}</span>
+                      <span class="text-[11px] font-medium text-slate-400 tracking-tight mt-0.5">{{ user.email }}</span>
+                    </div>
                   </div>
-                </div>
-              </td>
-              <td class="email-cell">{{ user.email }}</td>
-              <td>
-                <span :class="['role-badge', user.role]">
-                  {{ user.role === 'student' ? '🎒' : '👨‍🏫' }} {{ user.role }}
-                </span>
-              </td>
-              <td class="mono-cell">{{ user.student_id || '—' }}</td>
-              <td class="dept-cell">{{ user.department || '—' }}</td>
-              <td class="phone-cell">{{ user.phone || '—' }}</td>
-              <td class="orders-cell">
-                <span class="order-count">{{ user.orders_count || 0 }}</span>
-              </td>
-              <td>
-                <button
-                  @click="toggleStatus(user)"
-                  :class="['status-toggle', user.status]"
-                >
-                  {{ user.status === 'active' ? '✅ Active' : '❌ Inactive' }}
-                </button>
-              </td>
-              <td>
-                <button @click="confirmDelete(user)" class="delete-btn">🗑️</button>
-              </td>
-            </tr>
-            <tr v-if="filteredUsers.length === 0">
-              <td colspan="10" class="no-data">No users found</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Pagination -->
-      <div v-if="users.last_page > 1" class="pagination">
-        <Link
-          v-for="page in users.last_page"
-          :key="page"
-          :href="users.path + '?page=' + page"
-          :class="['page-btn', { active: page === users.current_page }]"
-        >
-          {{ page }}
-        </Link>
-      </div>
-    </div>
-
-    <!-- Delete Confirm -->
-    <div v-if="deleteTarget" class="modal-overlay" @click.self="deleteTarget = null">
-      <div class="modal-card">
-        <div class="delete-icon">⚠️</div>
-        <h3 class="delete-title">Remove User?</h3>
-        <p class="delete-desc">Remove <strong>{{ deleteTarget.name }}</strong> from the system?</p>
-        <div class="delete-actions">
-          <button @click="deleteTarget = null" class="cancel-btn">Cancel</button>
-          <button @click="deleteUser" class="delete-confirm-btn">Yes, Remove</button>
+                </td>
+                <td class="px-10 py-8">
+                  <span :class="['px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border',
+                    'bg-slate-50 text-slate-600 border-slate-100 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700']">
+                    <i class="bi me-1 align-middle" :class="roleMeta(user.role).icon" aria-hidden="true"></i>{{ roleMeta(user.role).label }}
+                  </span>
+                  <div v-if="user.store" class="mt-2 text-[10px] font-medium text-slate-400">
+                    <i class="bi me-1 align-middle" :class="icons.nav.stores" aria-hidden="true"></i>{{ user.store.name }}
+                  </div>
+                </td>
+                <td class="px-10 py-8">
+                  <div class="flex items-center gap-4">
+                    <div class="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-700">
+                      <div class="text-lg font-black text-slate-900 dark:text-white leading-none">{{ user.orders_count || 0 }}</div>
+                      <div class="text-[8px] font-black text-slate-400 uppercase tracking-widest mt-1">Orders</div>
+                    </div>
+                    <div class="text-[10px] font-medium text-slate-400">
+                      Joined <br/> {{ formatDate(user.created_at) }}
+                    </div>
+                  </div>
+                </td>
+                <td class="px-10 py-8">
+                  <button
+                    @click="toggleStatus(user)"
+                    :class="['group flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95',
+                      user.status === 'active' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400 hover:bg-emerald-100' : 'bg-slate-100 text-slate-400 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700']"
+                  >
+                    <span :class="['w-1.5 h-1.5 rounded-full', user.status === 'active' ? 'bg-emerald-500' : 'bg-slate-400']"></span>
+                    {{ user.status }}
+                  </button>
+                </td>
+                <td class="px-10 py-8">
+                  <div class="flex items-center justify-center gap-3">
+                    <button @click="confirmDelete(user)" class="w-11 h-11 bg-rose-50 dark:bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all rounded-xl flex items-center justify-center border border-rose-100 dark:border-rose-500/20 active:scale-90">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="filteredUsers.length === 0">
+                <td colspan="6" class="px-10 py-32 text-center">
+                  <div class="flex flex-col items-center gap-8">
+                    <div class="w-32 h-32 bg-slate-50 dark:bg-slate-800/50 rounded-xl flex items-center justify-center text-6xl animate-pulse">
+                      <i class="bi" :class="icons.auth.detective" aria-hidden="true"></i>
+                    </div>
+                    <div class="space-y-2">
+                      <p class="text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight">No Users Found</p>
+                      <p class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Adjust your filters or try a different search</p>
+                    </div>
+                    <button @click="search = ''; roleFilter = ''; statusFilter = '';" class="px-8 py-4 bg-blue-600 text-white hover:bg-blue-700 text-[10px] font-black uppercase tracking-widest rounded-xl hover:-translate-y-1 transition-all active:scale-95">Clear All Filters</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-      </div>
+      </section>
+
+      <!-- Pagination Modern Styling -->
+      <section v-if="users.last_page > 1" class="flex justify-center pt-10">
+        <div class="bg-white dark:bg-slate-900 p-2 rounded-xl border border-slate-200/60 dark:border-slate-800/60 flex items-center gap-1.5">
+          <Link
+            v-for="page in users.last_page"
+            :key="page"
+            :href="users.path + '?page=' + page"
+            :class="['w-12 h-12 flex items-center justify-center rounded-xl text-xs font-black transition-all duration-300 active:scale-90',
+              page === users.current_page
+                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                : 'text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white']"
+          >
+            {{ page }}
+          </Link>
+        </div>
+      </section>
     </div>
+
+    <!-- Premium Delete Confirmation Modal -->
+    <transition
+      enter-active-class="transition duration-300 ease-out"
+      enter-from-class="opacity-0"
+      enter-to-class="opacity-100"
+      leave-active-class="transition duration-200 ease-in"
+      leave-from-class="opacity-100"
+      leave-to-class="opacity-0"
+    >
+      <div v-if="deleteTarget" class="fixed inset-0 bg-slate-950/40 z-[100] flex items-center justify-center p-6" @click.self="deleteTarget = null">
+        <transition
+          enter-active-class="transition duration-500 ease-out"
+          enter-from-class="opacity-0 scale-90 translate-y-12"
+          enter-to-class="opacity-100 scale-100 translate-y-0"
+        >
+          <div class="bg-white dark:bg-slate-900 rounded-xl p-12 w-full max-w-lg text-center border border-slate-200/60 dark:border-slate-800/60 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-2 bg-rose-500"></div>
+
+            <div class="w-24 h-24 bg-rose-50 dark:bg-rose-500/10 rounded-xl flex items-center justify-center text-4xl mx-auto mb-10 animate-bounce-slow">
+              <i class="bi" :class="icons.ui.warning" aria-hidden="true"></i>
+            </div>
+
+            <h3 class="text-3xl font-black text-slate-900 dark:text-white tracking-tighter mb-4">Confirm Deletion</h3>
+            <p class="text-slate-500 dark:text-slate-400 font-medium text-lg leading-relaxed mb-12 px-4">
+              You are about to permanently remove <span class="font-black text-slate-900 dark:text-white underline decoration-rose-500 decoration-4 underline-offset-4">{{ displayName(deleteTarget) }}</span> from the NEMChow AI registry. This action is irreversible.
+            </p>
+
+            <div class="flex items-center gap-6">
+              <button @click="deleteTarget = null" class="flex-1 py-5 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-black uppercase tracking-widest rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition-all active:scale-95">
+                Cancel
+              </button>
+              <button @click="deleteUser" class="flex-1 py-5 bg-rose-500 text-white text-xs font-black uppercase tracking-widest rounded-xl hover:bg-rose-600 hover:-translate-y-1 transition-all active:scale-95">
+                Yes, Remove
+              </button>
+            </div>
+          </div>
+        </transition>
+      </div>
+    </transition>
   </AdminLayout>
 </template>
 
@@ -132,6 +244,7 @@
 import { ref, computed } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
+import { icons } from '@/config/icons'
 
 const props = defineProps({ users: Object })
 
@@ -142,19 +255,39 @@ const deleteTarget = ref(null)
 
 const allUsers = computed(() => props.users.data || [])
 
+const displayName = (user) => {
+  if (!user) return 'Unnamed User'
+  const full = [user.first_name, user.last_name].filter((part) => String(part || '').trim()).join(' ').trim()
+  return full || String(user.full_name || user.name || '').trim() || 'Unnamed User'
+}
+
 const filteredUsers = computed(() => {
   let data = allUsers.value
   if (search.value) {
     const q = search.value.toLowerCase()
-    data = data.filter(u => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
+    data = data.filter(u =>
+      displayName(u).toLowerCase().includes(q) ||
+      String(u.email || '').toLowerCase().includes(q)
+    )
   }
   if (roleFilter.value) data = data.filter(u => u.role === roleFilter.value)
   if (statusFilter.value) data = data.filter(u => u.status === statusFilter.value)
   return data
 })
 
-const studentCount = computed(() => allUsers.value.filter(u => u.role === 'student').length)
-const facultyCount = computed(() => allUsers.value.filter(u => u.role === 'faculty').length)
+const customerCount = computed(() => allUsers.value.filter(u => ['user', 'student', 'faculty'].includes(u.role)).length)
+const vendorCount = computed(() => allUsers.value.filter(u => ['vendor', 'vendor_admin'].includes(u.role)).length)
+const adminCount = computed(() => allUsers.value.filter(u => u.role === 'admin').length)
+
+const ROLE_META = {
+  user: { icon: icons.auth.person, label: 'Customer' },
+  student: { icon: icons.auth.graduation, label: 'Student' },
+  faculty: { icon: icons.auth.school, label: 'Faculty' },
+  vendor: { icon: icons.nav.stores, label: 'Vendor' },
+  vendor_admin: { icon: icons.nav.stores, label: 'Vendor (legacy)' },
+  admin: { icon: icons.auth.shield, label: 'Admin' },
+}
+const roleMeta = (role) => ROLE_META[role] || { icon: 'bi-question-circle', label: role || 'Unknown' }
 
 const toggleStatus = (user) => {
   const nextStatus = user.status === 'active' ? 'inactive' : 'active'
@@ -180,213 +313,29 @@ const formatDate = (date) => {
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap');
-
-* { box-sizing: border-box; }
-.users-mgmt { font-family: 'DM Sans', sans-serif; }
-
-.mgmt-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem; }
-.mgmt-title { font-family: 'Syne', sans-serif; font-size: 1.25rem; font-weight: 800; color: #0f172a; }
-.mgmt-sub { font-size: 0.8rem; color: #9ca3af; margin-top: 0.2rem; }
-
-.header-stats { display: flex; align-items: center; gap: 1rem; background: white; padding: 0.75rem 1.25rem; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
-.hs { text-align: center; }
-.hs-val { display: block; font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; color: #10b981; line-height: 1; }
-.hs-label { font-size: 0.72rem; color: #9ca3af; text-transform: uppercase; font-weight: 600; }
-.hs-div { width: 1px; height: 36px; background: #e5e7eb; }
-
-.filters-bar {
-  background: white;
-  border-radius: 12px;
-  padding: 0.85rem 1.1rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.04);
-  flex-wrap: wrap;
+.custom-scrollbar::-webkit-scrollbar {
+  height: 4px;
+  width: 4px;
 }
-.search-wrap { position: relative; flex: 1; max-width: 320px; }
-.si { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); font-size: 0.9rem; }
-.search-input {
-  padding: 0.6rem 0.75rem 0.6rem 2.1rem;
-  border: 2px solid #e5e7eb;
-  border-radius: 10px;
-  font-size: 0.875rem;
-  font-family: 'DM Sans', sans-serif;
-  width: 100%;
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
 }
-.search-input:focus { outline: none; border-color: #10b981; }
-.filter-group { display: flex; gap: 0.5rem; }
-.filter-select {
-  padding: 0.6rem 0.75rem;
-  border: 2px solid #e5e7eb;
-  border-radius: 10px;
-  font-size: 0.8rem;
-  font-family: 'DM Sans', sans-serif;
-  background: white;
-  color: #374151;
-  cursor: pointer;
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  @apply bg-slate-200 dark:bg-slate-700 rounded-full;
 }
-.filter-select:focus { outline: none; border-color: #10b981; }
 
-.table-card {
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-  overflow-x: auto;
-  margin-bottom: 1.25rem;
+@keyframes bounce-slow {
+  0%, 100% {
+    transform: translateY(-5%);
+    animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
+  }
+  50% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
 }
-.users-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-.users-table th {
-  padding: 0.8rem 1rem;
-  text-align: left;
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: #9ca3af;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
-  white-space: nowrap;
-}
-.users-table td {
-  padding: 0.8rem 1rem;
-  border-bottom: 1px solid #f3f4f6;
-  vertical-align: middle;
-  color: #374151;
-}
-.users-table tr:last-child td { border-bottom: none; }
-.users-table tr:hover td { background: #fafafa; }
 
-.num-cell { color: #9ca3af; font-size: 0.75rem; }
-
-.user-cell { display: flex; align-items: center; gap: 0.7rem; }
-.user-avatar {
-  width: 34px; height: 34px;
-  background: linear-gradient(135deg, #10b981, #065f46);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-weight: 800;
-  font-size: 0.875rem;
-  flex-shrink: 0;
+.animate-bounce-slow {
+  animation: bounce-slow 3s infinite;
 }
-.user-name { font-weight: 600; color: #111827; }
-.user-joined { font-size: 0.7rem; color: #9ca3af; }
-
-.email-cell { font-size: 0.78rem; color: #6b7280; }
-.mono-cell { font-family: monospace; font-size: 0.78rem; color: #6b7280; }
-.dept-cell { font-size: 0.8rem; color: #374151; }
-.phone-cell { font-size: 0.8rem; color: #6b7280; }
-
-.role-badge {
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  display: inline-block;
-  text-transform: capitalize;
-}
-.role-badge.student { background: #dbeafe; color: #1e40af; }
-.role-badge.faculty { background: #fce7f3; color: #831843; }
-
-.orders-cell { text-align: center; }
-.order-count { font-family: 'Syne', sans-serif; font-weight: 800; color: #10b981; }
-
-.status-toggle {
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 0.25rem 0.6rem;
-  border-radius: 999px;
-  border: none;
-  cursor: pointer;
-  font-family: 'DM Sans', sans-serif;
-  transition: all 0.15s;
-}
-.status-toggle.active { background: #d1fae5; color: #065f46; }
-.status-toggle.inactive { background: #fee2e2; color: #991b1b; }
-
-.delete-btn {
-  background: #fee2e2;
-  border: none;
-  border-radius: 8px;
-  padding: 0.35rem 0.55rem;
-  cursor: pointer;
-  font-size: 0.9rem;
-  transition: background 0.15s;
-}
-.delete-btn:hover { background: #fecaca; }
-
-.no-data { text-align: center; color: #9ca3af; padding: 2rem; font-size: 0.875rem; }
-
-.pagination { display: flex; gap: 0.35rem; justify-content: center; }
-.page-btn {
-  width: 34px; height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
-  background: white;
-  color: #374151;
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: all 0.15s;
-}
-.page-btn.active { background: #10b981; border-color: #10b981; color: white; }
-.page-btn:hover:not(.active) { border-color: #10b981; color: #10b981; }
-
-/* Modal */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.5);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 1rem;
-}
-.modal-card {
-  background: white;
-  border-radius: 20px;
-  padding: 2rem;
-  width: 100%;
-  max-width: 380px;
-  text-align: center;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
-}
-.delete-icon { font-size: 3rem; margin-bottom: 0.75rem; }
-.delete-title { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem; }
-.delete-desc { font-size: 0.875rem; color: #6b7280; margin-bottom: 1.5rem; }
-.delete-desc strong { color: #111827; }
-.delete-actions { display: flex; gap: 0.75rem; justify-content: center; }
-.cancel-btn {
-  padding: 0.65rem 1.25rem;
-  border-radius: 10px;
-  border: 2px solid #e5e7eb;
-  background: white;
-  color: #6b7280;
-  font-weight: 700;
-  font-family: 'DM Sans', sans-serif;
-  cursor: pointer;
-}
-.delete-confirm-btn {
-  padding: 0.65rem 1.5rem;
-  border-radius: 10px;
-  border: none;
-  background: #ef4444;
-  color: white;
-  font-weight: 700;
-  font-family: 'DM Sans', sans-serif;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-.delete-confirm-btn:hover { background: #dc2626; }
 </style>

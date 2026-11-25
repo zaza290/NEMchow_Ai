@@ -2,7 +2,7 @@
   <AppLayout :title="store.name">
     <div class="store-page space-y-8 md:space-y-12 pb-32">
       <!-- Premium Store Header - Native App Optimized -->
-      <div class="relative h-[40vh] md:h-[50vh] min-h-[300px] md:min-h-[400px] overflow-hidden md:rounded-[4rem] shadow-2xl group md:mx-4 md:mt-4">
+      <div class="store-show-hero relative h-[34vh] md:h-[50vh] min-h-[260px] md:min-h-[400px] overflow-hidden rounded-b-2xl md:rounded-[4rem] group md:mx-4 md:mt-4">
         <div class="absolute inset-0">
           <img
             :src="storeImageSrc(store)"
@@ -10,17 +10,17 @@
             class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
             @error="(e) => e.target.src = 'https://images.unsplash.com/photo-1555392886-6f5ac0d4c58b?w=1200&q=80'"
           />
-          <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent"></div>
+          <div class="absolute inset-0"></div>
         </div>
 
-        <div class="absolute inset-0 flex flex-col justify-end p-6 md:p-16">
+        <div class="absolute inset-0 flex flex-col justify-end p-4 md:p-16">
           <div class="container mx-auto">
-            <Link :href="route('stores.index')" class="hidden md:inline-flex items-center gap-3 px-6 py-3 mb-12 bg-white/10 backdrop-blur-xl border border-white/20 text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-2xl hover:bg-white/20 transition-all active:scale-95 group/back">
-              <span class="group-hover/back:-translate-x-1 transition-transform">←</span> Back to Stores
+            <Link :href="route('stores.index')" class="hidden md:inline-flex items-center gap-3 px-6 py-3 mb-12 bg-white/10 border border-white/20 text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-2xl hover:bg-white/20 transition-all active:scale-95 group/back">
+              <i class="bi group-hover/back:-translate-x-1 transition-transform" :class="icons.ui.arrowLeft"></i> Back to Stores
             </Link>
 
             <div class="flex flex-col md:flex-row items-start md:items-center gap-6 md:gap-8">
-              <div class="w-24 h-24 md:w-40 md:h-40 rounded-[2rem] md:rounded-[3rem] bg-white/10 backdrop-blur-2xl border border-white/30 p-1.5 md:p-2 shadow-2xl shrink-0 overflow-hidden">
+              <div class="hidden w-24 h-24 md:w-40 md:h-40 rounded-2xl md:rounded-[3rem] bg-white/10 border border-white/30 p-1.5 md:p-2 shrink-0 overflow-hidden sm:block">
                 <img
                   :src="storeImageSrc(store)"
                   :alt="store.name"
@@ -32,7 +32,7 @@
               <div class="flex-1 text-white space-y-2 md:space-y-4">
                 <div class="flex items-center gap-3">
                   <span :class="[
-                    'px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.15em] backdrop-blur-md border shadow-2xl',
+                    'px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.15em] border',
                     store.is_open
                       ? 'bg-emerald-500/80 text-white border-emerald-400/30'
                       : 'bg-rose-500/80 text-white border-rose-400/30'
@@ -40,11 +40,11 @@
                     {{ store.is_open ? '● Open' : '● Closed' }}
                   </span>
                 </div>
-                <h1 class="text-4xl md:text-7xl font-black tracking-tighter drop-shadow-2xl leading-none">{{ store.name }}</h1>
+                <h1 class="mobile-store-name text-[clamp(1.75rem,8vw,4.5rem)] font-black tracking-tight leading-tight">{{ store.name }}</h1>
                 <div class="flex items-center gap-4 md:gap-8">
-                  <div class="flex items-center gap-2 md:gap-3 px-3 py-1.5 bg-white/10 backdrop-blur-md rounded-xl border border-white/10">
-                    <span class="text-amber-400 text-sm md:text-lg">★</span>
-                    <span class="text-lg md:text-xl font-black">{{ averageRating ? parseFloat(averageRating).toFixed(1) : '0.0' }}</span>
+                  <div class="flex items-center gap-2 md:gap-3 px-3 py-1.5 bg-white/10 rounded-xl border border-white/10">
+                    <i class="bi text-amber-400 text-sm md:text-lg" :class="icons.ui.star"></i>
+                    <span class="text-[clamp(1.125rem,2vw,1.5rem)] font-black">{{ averageRating ? parseFloat(averageRating).toFixed(1) : '0.0' }}</span>
                     <span class="text-[10px] font-bold text-white/60">({{ totalRatings }} reviews)</span>
                   </div>
                 </div>
@@ -61,7 +61,7 @@
             <div class="flex items-end justify-between px-2 md:px-6 border-b-2 border-slate-100 dark:border-slate-800 pb-6 md:pb-10">
               <div class="space-y-1">
                 <span class="inline-block px-3 py-1 bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[9px] font-black uppercase tracking-[0.2em] rounded-full">Menu</span>
-                <h2 class="text-3xl md:text-5xl font-black text-slate-900 dark:text-white tracking-tighter">Explore Flavors</h2>
+                <h2 class="text-[clamp(1.75rem,4vw,3rem)] font-black text-slate-900 dark:text-white tracking-tighter">Explore Flavors</h2>
               </div>
             </div>
 
@@ -69,18 +69,18 @@
               <div
                 v-for="item in menuItems"
                 :key="item.id"
-                class="group relative flex flex-row items-center gap-4 md:gap-6 p-4 md:p-8 bg-white dark:bg-slate-800 rounded-[2rem] md:rounded-[2.5rem] shadow-sm hover:shadow-xl border border-slate-100 dark:border-slate-700/50 transition-all duration-500"
+                class="menu-card group relative flex flex-row items-center gap-3 md:gap-6 p-3 md:p-8 bg-white dark:bg-slate-800 rounded-xl md:rounded-[2.5rem] border border-slate-200 dark:border-slate-700/50"
                 :class="{ 'opacity-60 grayscale cursor-not-allowed': !isPurchasable(item) }"
               >
                 <!-- Item Image - App Style -->
-                <div class="w-24 h-24 md:w-32 md:h-32 shrink-0 rounded-2xl md:rounded-3xl overflow-hidden shadow-md relative">
+                <div class="menu-card-image w-20 h-20 md:w-32 md:h-32 shrink-0 rounded-lg md:rounded-3xl overflow-hidden relative">
                   <img
                     :src="foodImageSrc(item)"
                     :alt="item.name"
                     class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                     loading="lazy"
                   />
-                  <div v-if="!isPurchasable(item)" class="absolute inset-0 bg-slate-900/60 flex items-center justify-center backdrop-blur-sm">
+                  <div v-if="!isPurchasable(item)" class="absolute inset-0 bg-slate-900/60 flex items-center justify-center">
                     <span class="text-white text-[8px] font-black uppercase tracking-widest border border-white/20 px-2 py-1 rounded-full">{{ getStatusLabel(item) }}</span>
                   </div>
                 </div>
@@ -88,22 +88,22 @@
                 <!-- Item Info -->
                 <div class="flex-1 min-w-0 flex flex-col justify-between h-full py-1">
                   <div>
-                    <h3 class="text-base md:text-xl font-black text-slate-900 dark:text-white truncate tracking-tight mb-0.5">{{ item.name }}</h3>
-                    <p v-if="item.description" class="text-[10px] md:text-xs font-medium text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                    <h3 class="text-[clamp(1rem,2vw,1.25rem)] font-black text-slate-900 dark:text-white truncate tracking-tight mb-0.5">{{ item.name }}</h3>
+                    <p v-if="item.description" class="text-[clamp(0.625rem,1.2vw,0.75rem)] font-medium text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
                       {{ item.description }}
                     </p>
                   </div>
 
                   <div class="flex items-center justify-between mt-3">
-                    <div class="text-base md:text-lg font-black text-blue-600 dark:text-blue-400">₱{{ parseFloat(item.price).toFixed(2) }}</div>
+                    <div class="text-[clamp(1rem,2vw,1.25rem)] font-black text-blue-600 dark:text-blue-400">₱{{ parseFloat(item.price).toFixed(2) }}</div>
 
                     <!-- Actions - Optimized for Touch -->
                     <div v-if="isPurchasable(item)" class="flex items-center gap-2 p-1 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-700 shrink-0">
-                      <button @click="decreaseQty(item)" class="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-lg md:rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-black shadow-sm active:scale-90 disabled:opacity-30" :disabled="getQty(item.id) === 0">
+                      <button @click="decreaseQty(item)" class="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-lg md:rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-black active:scale-90 disabled:opacity-30" :disabled="getQty(item.id) === 0">
                         −
                       </button>
                       <span class="w-4 md:w-6 text-center text-xs md:text-sm font-black text-slate-900 dark:text-white">{{ getQty(item.id) }}</span>
-                      <button @click="increaseQty(item)" class="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-lg md:rounded-xl bg-blue-600 text-white font-black shadow-sm active:scale-90" :disabled="getQty(item.id) >= item.current_stock">
+                      <button @click="increaseQty(item)" class="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-lg md:rounded-xl bg-blue-600 text-white font-black active:scale-90" :disabled="getQty(item.id) >= item.current_stock">
                         +
                       </button>
                     </div>
@@ -113,8 +113,8 @@
             </div>
 
             <!-- Mobile Sticky View Cart (Visible only on mobile when items in cart) -->
-            <div v-if="cart.length > 0" class="md:hidden fixed bottom-24 left-0 right-0 px-6 z-[90]">
-              <button @click="scrollToCart" class="w-full py-5 bg-blue-600 text-white rounded-[2rem] shadow-2xl shadow-blue-500/40 flex items-center justify-between px-8 animate-bounce-in">
+            <div v-if="cart.length > 0" class="md:hidden fixed bottom-[76px] left-0 right-0 px-3 z-[90]">
+              <button @click="scrollToCart" class="w-full py-3.5 bg-blue-600 text-white rounded-xl flex items-center justify-between px-4">
                 <div class="flex items-center gap-3">
                   <div class="w-8 h-8 bg-white/20 rounded-xl flex items-center justify-center text-sm font-black">{{ totalItems }}</div>
                   <span class="text-xs font-black uppercase tracking-widest">View Cart</span>
@@ -125,32 +125,32 @@
 
             <!-- Styled Empty State for Menu -->
             <div v-else class="py-32 flex flex-col items-center text-center space-y-8 bg-white dark:bg-slate-800 rounded-[4rem] border-4 border-dashed border-slate-100 dark:border-slate-700/50">
-              <div class="w-32 h-32 bg-slate-50 dark:bg-slate-900 rounded-[3rem] flex items-center justify-center text-6xl opacity-20">🍽️</div>
+              <div class="w-32 h-32 bg-slate-50 dark:bg-slate-900 rounded-[3rem] flex items-center justify-center text-6xl opacity-20"><i class="bi" :class="icons.ui.plate"></i></div>
               <div class="space-y-2">
                 <h3 class="text-2xl font-black text-slate-900 dark:text-white">Kitchen is Resting</h3>
                 <p class="text-slate-400 dark:text-slate-500 font-bold max-w-xs">We are currently updating our menu items. Check back very soon!</p>
               </div>
-              <Link :href="route('stores.index')" class="px-8 py-4 bg-blue-600 text-white text-xs font-black uppercase tracking-widest rounded-[2rem] shadow-xl shadow-blue-500/20 hover:scale-105 transition-all">Explore Other Stores</Link>
+              <Link :href="route('stores.index')" class="px-8 py-4 bg-blue-600 text-white text-xs font-black uppercase tracking-widest rounded-[2rem] hover:scale-105 transition-all">Explore Other Stores</Link>
             </div>
 
             <!-- Enhanced Reviews Section -->
             <div class="space-y-12 pt-16 border-t border-slate-100 dark:border-slate-800">
               <h2 class="text-4xl font-black text-slate-900 dark:text-white tracking-tight">Community Reviews</h2>
               <div v-if="store.ratings.length === 0" class="flex flex-col items-center justify-center py-24 bg-white dark:bg-slate-800 rounded-[4rem] border-4 border-dashed border-slate-100 dark:border-slate-700/50">
-                <span class="text-6xl mb-6 opacity-20">💬</span>
+                <i class="bi bi-chat-dots text-6xl mb-6 opacity-20"></i>
                 <p class="text-2xl font-black text-slate-300 dark:text-slate-600 uppercase tracking-widest">No reviews yet</p>
                 <p class="text-slate-400 dark:text-slate-500 font-bold mt-2">Be the first to share your experience!</p>
               </div>
               <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-8">
-                <div v-for="review in store.ratings" :key="review.id" class="p-8 bg-white dark:bg-slate-800 rounded-[3rem] shadow-premium border border-slate-50 dark:border-slate-700/50 space-y-6">
+                <div v-for="review in store.ratings" :key="review.id" class="p-8 bg-white dark:bg-slate-800 rounded-[3rem] border border-slate-50 dark:border-slate-700/50 space-y-6">
                   <div class="flex items-center gap-4">
-                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white text-lg font-black shadow-lg">
+                    <div class="w-14 h-14 rounded-2xl bg-[var(--color-primary)] flex items-center justify-center text-white text-lg font-black">
                       {{ review.user.name[0] }}
                     </div>
                     <div>
                       <div class="text-base font-black text-slate-900 dark:text-white">{{ review.user.name }}</div>
                       <div class="flex text-amber-400 text-xs mt-1">
-                        <span v-for="i in 5" :key="i" :class="['star', { 'text-slate-200 dark:text-slate-700': i > review.rating }]">★</span>
+                        <span v-for="i in 5" :key="i" :class="['star', { 'text-slate-200 dark:text-slate-700': i > review.rating }]"><i class="bi" :class="icons.ui.star"></i></span>
                       </div>
                     </div>
                   </div>
@@ -165,17 +165,17 @@
           <!-- Sticky Cart Column -->
           <div id="cart-column" class="lg:col-span-4">
             <div class="sticky top-32 space-y-8">
-              <div class="bg-white dark:bg-slate-800 rounded-[4rem] p-10 shadow-3d border border-slate-100 dark:border-slate-700/50 relative overflow-hidden group/cart-panel">
+              <div class="bg-white dark:bg-slate-800 rounded-[4rem] p-10 border border-slate-100 dark:border-slate-700/50 relative overflow-hidden group/cart-panel">
                 <div class="absolute top-0 right-0 w-32 h-32 bg-blue-600/5 dark:bg-blue-400/5 rounded-full -mr-16 -mt-16 transition-transform duration-1000 group-hover/cart-panel:scale-150"></div>
 
                 <div class="flex items-center justify-between mb-12 relative z-10">
                   <h2 class="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Your Cart</h2>
-                  <div class="w-10 h-10 bg-blue-600 text-white text-xs font-black rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/20">{{ totalItems }}</div>
+                  <div class="w-10 h-10 bg-blue-600 text-white text-xs font-black rounded-2xl flex items-center justify-center">{{ totalItems }}</div>
                 </div>
 
                 <div v-if="cart.length === 0" class="flex flex-col items-center justify-center py-20 text-center space-y-6 relative z-10">
-                  <div class="w-24 h-24 bg-slate-50 dark:bg-slate-900 rounded-[2.5rem] flex items-center justify-center shadow-inner group/empty-cart transition-all duration-500 hover:scale-110">
-                    <span class="text-4xl opacity-40 group-hover/empty-cart:opacity-100 transition-opacity">🛒</span>
+                  <div class="w-24 h-24 bg-slate-50 dark:bg-slate-900 rounded-[2.5rem] flex items-center justify-center group/empty-cart transition-all duration-500 hover:scale-110">
+                    <i class="bi text-4xl opacity-40 group-hover/empty-cart:opacity-100 transition-opacity" :class="icons.ui.cart"></i>
                   </div>
                   <div class="space-y-1">
                     <p class="text-xl font-black text-slate-900 dark:text-white">Cart is empty</p>
@@ -189,9 +189,21 @@
                     <div v-for="item in cart" :key="item.id" class="flex justify-between items-center group/item border-b border-slate-50 dark:border-slate-700/50 pb-4">
                       <div class="min-w-0 space-y-1">
                         <div class="text-sm font-black text-slate-900 dark:text-white truncate group-hover/item:text-blue-600 transition-colors">{{ item.name }}</div>
-                        <div class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">₱{{ item.price }} × {{ item.quantity }}</div>
+                        <div class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">₱{{ item.price }}</div>
                       </div>
-                      <div class="text-sm font-black text-slate-900 dark:text-white">₱{{ (item.price * item.quantity).toFixed(2) }}</div>
+
+                      <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-2 p-1 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-700">
+                          <button @click="updateQuantity(item.id, -1)" class="w-6 h-6 flex items-center justify-center rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-black active:scale-90">
+                            −
+                          </button>
+                          <span class="w-4 text-center text-[10px] font-black text-slate-900 dark:text-white">{{ item.quantity }}</span>
+                          <button @click="updateQuantity(item.id, 1)" class="w-6 h-6 flex items-center justify-center rounded-lg bg-blue-600 text-white font-black active:scale-90" :disabled="item.quantity >= item.current_stock">
+                            +
+                          </button>
+                        </div>
+                        <div class="text-sm font-black text-slate-900 dark:text-white w-16 text-right">₱{{ (item.price * item.quantity).toFixed(2) }}</div>
+                      </div>
                     </div>
                   </div>
 
@@ -204,53 +216,55 @@
                     <!-- Payment & Delivery Form -->
                     <div class="space-y-6 pt-4">
                       <div class="space-y-3">
-                        <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.25em] ml-4">Payment Method</label>
-                        <select v-model="form.payment_method" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900 border-none rounded-[2rem] text-sm font-black text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all shadow-inner">
-                          <option value="cod">💵 Cash on Delivery</option>
-                          <option value="gcash">📱 GCash</option>
-                          <option value="paymaya">💳 PayMaya</option>
-                        </select>
-                      </div>
-
-                      <div v-if="form.payment_method !== 'cod'" class="space-y-6 animate-in fade-in slide-in-from-top-4 duration-500">
-                        <div class="space-y-3">
-                          <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.25em] ml-4">Account Number</label>
-                          <input v-model="form.account_number" type="text" placeholder="09XXXXXXXXX" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900 border-none rounded-[2rem] text-sm font-black text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all shadow-inner placeholder:text-slate-300 dark:placeholder:text-slate-700" />
-                        </div>
-                        <div class="space-y-3">
-                          <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.25em] ml-4">Reference Number</label>
-                          <input v-model="form.reference_number" type="text" placeholder="Optional" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900 border-none rounded-[2rem] text-sm font-black text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all shadow-inner placeholder:text-slate-300 dark:placeholder:text-slate-700" />
-                        </div>
-                      </div>
-
-                      <div class="space-y-3">
                         <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.25em] ml-4">Delivery Address</label>
-                        <input v-model="form.delivery_address" type="text" placeholder="e.g. Room 101, Building A" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900 border-none rounded-[2rem] text-sm font-black text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all shadow-inner placeholder:text-slate-300 dark:placeholder:text-slate-700" />
+                        <input v-model="form.delivery_address" type="text" placeholder="e.g. Room 101, Building A" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900 border-none rounded-[2rem] text-sm font-black text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all placeholder:text-slate-300 dark:placeholder:text-slate-700" />
+                        <span v-if="form.errors.delivery_address" class="text-[10px] font-bold text-rose-500 ml-4">{{ form.errors.delivery_address }}</span>
                       </div>
 
                       <div class="space-y-3">
                         <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.25em] ml-4">Contact Phone</label>
-                        <input v-model="form.contact_phone" type="text" placeholder="09XXXXXXXXX" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900 border-none rounded-[2rem] text-sm font-black text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all shadow-inner placeholder:text-slate-300 dark:placeholder:text-slate-700" />
+                        <input v-model="form.contact_phone" type="text" placeholder="09XXXXXXXXX" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900 border-none rounded-[2rem] text-sm font-black text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all placeholder:text-slate-300 dark:placeholder:text-slate-700" />
+                        <span v-if="form.errors.contact_phone" class="text-[10px] font-bold text-rose-500 ml-4">{{ form.errors.contact_phone }}</span>
                       </div>
 
                       <div class="space-y-3">
                         <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.25em] ml-4">Special Notes (Optional)</label>
-                        <textarea v-model="form.notes" rows="2" placeholder="Any special instructions?" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900 border-none rounded-[2rem] text-sm font-black text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all shadow-inner resize-none placeholder:text-slate-300 dark:placeholder:text-slate-700"></textarea>
+                        <textarea v-model="form.notes" rows="2" placeholder="Any special instructions?" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900 border-none rounded-[2rem] text-sm font-black text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all resize-none placeholder:text-slate-300 dark:placeholder:text-slate-700"></textarea>
                       </div>
 
-                      <div v-if="form.payment_method !== 'cod'" class="space-y-3">
-                        <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.25em] ml-4">Proof of Payment</label>
-                        <input type="file" accept="image/*" @change="onProofSelect" class="w-full px-6 py-3 bg-slate-50 dark:bg-slate-900 border-none rounded-[2rem] text-[10px] font-black text-slate-400 file:mr-4 file:py-2 file:px-6 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-blue-600 file:text-white hover:file:bg-blue-700 transition-all shadow-inner cursor-pointer" />
+                      <!-- Error Message Display -->
+                      <div v-if="form.errors.error" class="p-4 bg-rose-500/10 border border-rose-500/20 rounded-2xl animate-pulse">
+                        <p class="text-xs font-black text-rose-500 text-center uppercase tracking-widest">{{ form.errors.error }}</p>
                       </div>
 
                       <div class="pt-8 space-y-4">
-                        <button
-                          @click="placeOrder"
-                          :disabled="form.processing || !form.delivery_address || !form.contact_phone"
-                          class="w-full py-6 bg-blue-600 text-white text-xs font-black uppercase tracking-[0.2em] rounded-[2.5rem] shadow-2xl shadow-blue-500/40 hover:bg-blue-700 hover:scale-[1.02] transition-all active:scale-95 disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed"
-                        >
-                          {{ form.processing ? 'Processing...' : 'Complete Order' }}
-                        </button>
+                        <div class="grid grid-cols-1 gap-4">
+                          <template v-for="(btn, idx) in payButtons" :key="btn.key">
+                            <!-- Divider before the first pay-on-delivery option -->
+                            <div v-if="btn.instant && idx > 0" class="relative my-4">
+                              <div class="absolute inset-0 flex items-center">
+                                <div class="w-full border-t border-slate-100 dark:border-slate-800"></div>
+                              </div>
+                              <div class="relative flex justify-center text-[10px] uppercase">
+                                <span class="bg-white dark:bg-slate-800 px-4 text-slate-400 font-black tracking-widest">OR</span>
+                              </div>
+                            </div>
+
+                            <button
+                              @click="placeOrder(btn.key)"
+                              :disabled="form.processing || !form.delivery_address || !form.contact_phone"
+                              :style="btn.color ? { backgroundColor: btn.color } : {}"
+                              :class="[
+                                'w-full py-5 flex items-center justify-center gap-3 rounded-[2rem] hover:scale-[1.02] transition-all active:scale-95 disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed',
+                                btn.color ? 'text-white' : 'bg-slate-900 dark:bg-slate-700 text-white',
+                              ]"
+                            >
+                              <i class="bi text-base" :class="btn.icon"></i>
+                              <span class="text-xs font-black uppercase tracking-[0.2em]">{{ btn.instant ? btn.label : `Pay with ${btn.label}` }}</span>
+                            </button>
+                          </template>
+                        </div>
+
                         <button @click="clearCart" class="w-full py-4 bg-slate-50 dark:bg-slate-900 text-slate-400 dark:text-slate-500 text-[10px] font-black uppercase tracking-[0.2em] rounded-[2rem] hover:bg-rose-500 hover:text-white dark:hover:bg-rose-500 transition-all">
                           Clear Cart
                         </button>
@@ -269,8 +283,13 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { useForm, Link } from '@inertiajs/vue3'
+import { useForm, Link, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import { icons } from '@/config/icons'
+import { useCart } from '@/Composables/useCart'
+import { useStorageUrl } from '@/Composables/useStorageUrl'
+
+const { storageUrl } = useStorageUrl()
 
 const props = defineProps({
   store: {
@@ -281,6 +300,20 @@ const props = defineProps({
   totalRatings: Number,
 })
 
+const { cart, addToCart: addToCartGlobal, updateQuantity, clearCart, total, totalItems } = useCart()
+
+// Payment types come from the single source of truth (config/payments.php, shared via Inertia).
+const page = usePage()
+const payButtons = computed(() =>
+  (page.props.paymentTypes || []).map((type) => ({
+    key: type.key,
+    label: type.label,
+    icon: type.icon,
+    color: type.brand_color || null,
+    instant: !!type.settles_instantly,
+  }))
+)
+
 // Normalize menu items from either snake_case or camelCase props
 const menuItems = computed(() => {
   if (!props.store) return []
@@ -288,8 +321,6 @@ const menuItems = computed(() => {
   console.log('Store items loaded:', items.length, items)
   return items
 })
-
-const cart = ref([])
 
 const form = useForm({
   store_id: props.store.id,
@@ -321,33 +352,34 @@ const getStatusLabel = (item) => {
 }
 
 const increaseQty = (menuItem) => {
-  const existing = cart.value.find(i => i.id === menuItem.id)
-  if (existing) {
-    if (existing.quantity < menuItem.current_stock) {
-      existing.quantity++
-    }
-  } else {
-    if (menuItem.current_stock > 0) {
-      cart.value.push({ id: menuItem.id, name: menuItem.name, price: parseFloat(menuItem.price), quantity: 1 })
-    }
-  }
+  addToCartGlobal(menuItem, props.store)
 }
 
 const decreaseQty = (menuItem) => {
-  const idx = cart.value.findIndex(i => i.id === menuItem.id)
-  if (idx === -1) return
-  if (cart.value[idx].quantity > 1) cart.value[idx].quantity--
-  else cart.value.splice(idx, 1)
+  updateQuantity(menuItem.id, -1)
 }
 
-const clearCart = () => { cart.value = [] }
+const placeOrder = (method) => {
+  form.payment_method = method
 
-const total = computed(() => cart.value.reduce((sum, i) => sum + i.price * i.quantity, 0))
-const totalItems = computed(() => cart.value.reduce((sum, i) => sum + i.quantity, 0))
+  // Only wallet payments need an account number — driven by config, not hardcoded.
+  const type = (page.props.paymentTypes || []).find(t => t.key === method)
+  form.account_number = type?.requires_account_number ? form.contact_phone : ''
 
-const placeOrder = () => {
   form.items = cart.value.map(i => ({ menu_item_id: i.id, quantity: i.quantity }))
-  form.post(route('orders.store'), { forceFormData: true })
+  form.post(route('orders.store'), {
+    forceFormData: true,
+    preserveScroll: true,
+    onSuccess: () => {
+      clearCart()
+    },
+    onError: (errors) => {
+      // Set the error message to be displayed
+      // If the backend returns a specific 'error' key, use it. Otherwise, look for the first available error.
+      const errorMsg = errors.error || (Object.values(errors).length > 0 ? Object.values(errors)[0] : 'An unexpected error occurred.');
+      form.setError('error', errorMsg);
+    }
+  })
 }
 
 const cartSection = ref(null)
@@ -368,7 +400,7 @@ function storeImageSrc(store) {
   if (!store) return DEFAULT_STORE_IMAGE
   if (store.image) {
     if (String(store.image).startsWith('http') || String(store.image).startsWith('/images/')) return store.image
-    return '/storage/' + String(store.image).replace(/^[\\/]+/, '')
+    return storageUrl(store.image)
   }
   return DEFAULT_STORE_IMAGE
 }
@@ -403,7 +435,7 @@ function foodImageSrc(item) {
   if (!item) return FOOD_IMAGES.default
   if (item.image) {
     if (String(item.image).startsWith('http')) return item.image
-    return '/storage/' + String(item.image).replace(/^[\\/]+/, '')
+    return storageUrl(item.image)
   }
   const name = (item.name || '').toLowerCase()
   if (name.includes('sisig')) return FOOD_IMAGES.sisig
@@ -438,9 +470,5 @@ function foodImageSrc(item) {
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
   @apply bg-slate-200 dark:bg-slate-700 rounded-full;
-}
-
-.star {
-  @apply drop-shadow-sm;
 }
 </style>

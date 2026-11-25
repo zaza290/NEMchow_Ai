@@ -6,9 +6,18 @@
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
-        <!-- Fonts -->
+        <!-- Favicon. Primary: the transparent brand logo at
+             public/images/brand/nemchow-logo-64.png (keep the exact casing —
+             Linux/production is case-sensitive). favicon.ico stays as a
+             fallback. Keep in sync with `brand.favicon` in
+             resources/js/config/brand.js. -->
+        <link rel="icon" href="{{ asset('favicon.ico') }}">
+        <link rel="apple-touch-icon" href="{{ asset('favicon.ico') }}">
+        <link rel="icon" type="image/png" href="/images/brand/nemchow-logo-64.png">
+
+        <!-- Fonts: Inter (body) + Poppins (headings) — blue university theme -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700|poppins:500,600,700,800&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @routes

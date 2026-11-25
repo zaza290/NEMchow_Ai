@@ -11,7 +11,7 @@ class AdminSeeder extends Seeder
     public function run(): void
     {
         $email = env('ADMIN_EMAIL', 'admin@nemsu.edu.ph');
-        $password = env('ADMIN_PASSWORD', 'password');
+        $password = env('ADMIN_PASSWORD', 'admin123');
 
         $admin = User::where('email', $email)->first();
 
