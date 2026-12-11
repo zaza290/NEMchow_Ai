@@ -4,18 +4,12 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\FaceProfile;
+use App\Services\FaceMatcher;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/**
- * Face enrollment for an already signed-in user (used from the profile page).
- * The registration flow enrolls inline in RegisteredUserController instead.
- *
- * Only the numeric descriptor is persisted (encrypted). Raw camera frames are
- * never sent to or stored on the server.
- */
 class FaceEnrollmentController extends Controller
 {
     public function edit(Request $request): Response
@@ -33,6 +27,12 @@ class FaceEnrollmentController extends Controller
 
     public function store(Request $request)
     {
+        if (! config('face.enabled', true)) {
+            throw ValidationException::withMessages([
+                'descriptor' => 'Face enrollment is currently unavailable.',
+            ]);
+        }
+
         $length = (int) config('face.descriptor_length', 128);
 
         $data = $request->validate([
@@ -40,6 +40,12 @@ class FaceEnrollmentController extends Controller
             'descriptor.*' => 'numeric',
             'consent' => 'accepted',
         ]);
+
+        if (! FaceMatcher::isValidDescriptor($data['descriptor'], $length)) {
+            throw ValidationException::withMessages([
+                'descriptor' => 'The face data is invalid. Please try again.',
+            ]);
+        }
 
         FaceProfile::updateOrCreate(
             ['user_id' => $request->user()->id],

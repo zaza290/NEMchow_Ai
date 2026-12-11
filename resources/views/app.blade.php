@@ -21,6 +21,18 @@
 
         <!-- Scripts -->
         @routes
+        <script>
+            (() => {
+                try {
+                    const savedTheme = window.localStorage.getItem('theme');
+                    const useDarkTheme = savedTheme === 'dark'
+                        || (savedTheme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                    document.documentElement.classList.toggle('dark', useDarkTheme);
+                } catch (_) {
+                    // Keep the page usable when browser storage is unavailable.
+                }
+            })();
+        </script>
         @vite(['resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
         @inertiaHead
     </head>

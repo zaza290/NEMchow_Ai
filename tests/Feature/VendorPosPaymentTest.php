@@ -16,6 +16,14 @@ class VendorPosPaymentTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config()->set('services.paymongo.enabled', true);
+        config()->set('services.paymongo.public_key', 'pk_test_mockpublic');
+        config()->set('services.paymongo.secret_key', 'sk_test_mocksecret');
+    }
+
     public function test_wallet_pos_sale_waits_for_paymongo_and_does_not_issue_a_receipt(): void
     {
         [$vendor, $store, $item] = $this->vendorWithItem();

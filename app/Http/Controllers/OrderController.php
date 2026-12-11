@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use App\Jobs\AutoProgressOrder;
 use App\Notifications\PaymentReceiptNotification;
 use App\Services\PaymongoService;
+use App\Services\PaymentAvailability;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -24,25 +25,65 @@ class OrderController extends Controller
     use ValidatesImageUploads;
 
     protected $paymongoService;
+    protected PaymentAvailability $paymentAvailability;
 
-    public function __construct(PaymongoService $paymongoService)
+    public function __construct(PaymongoService $paymongoService, PaymentAvailability $paymentAvailability)
     {
         $this->paymongoService = $paymongoService;
+        $this->paymentAvailability = $paymentAvailability;
     }
     public function index()
     {
-        $orders = Order::with(['store', 'orderItems.menuItem', 'payment'])
-            ->where('user_id', Auth::id())
+        $userId = Auth::id();
+
+        $orders = Order::with(['store', 'orderItems.menuItem', 'payment', 'ratings'])
+            ->where('user_id', $userId)
+            ->whereNotIn('id', function ($query) use ($userId) {
+                $query->select('order_id')
+                    ->from('customer_hidden_orders')
+                    ->where('user_id', $userId);
+            })
             ->latest()
             ->get();
 
         return Inertia::render('Orders/Index', ['orders' => $orders]);
     }
 
+    /**
+     * Hide an order from the authenticated customer's personal history.
+     * The original order and all financial records remain unchanged.
+     */
+    public function hideFromHistory(Order $order)
+    {
+        abort_unless((int) $order->user_id === (int) Auth::id(), 403);
+
+        DB::table('customer_hidden_orders')->insertOrIgnore([
+            'user_id' => Auth::id(),
+            'order_id' => $order->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return redirect()
+            ->route('orders.index')
+            ->with('success', 'Order hidden from your history. Your original order records remain preserved.');
+    }
+
     public function store(Request $request)
     {
-        $paymentTypes = array_keys(config('payments.types', []));
-        $onlineTypes = array_keys(array_filter(config('payments.types', []), fn ($type) => $type['requires_account_number']));
+        $catalog = config('payments.types', []);
+        $method = $request->input('payment_method');
+        if (isset($catalog[$method]['requires_account_number'])
+            && $catalog[$method]['requires_account_number']
+            && !$this->paymentAvailability->isAvailable($method)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'payment_method' => 'Online payments are temporarily unavailable. Choose Cash on Delivery if it is shown in checkout.',
+            ]);
+        }
+
+        $availableTypes = $this->paymentAvailability->availableTypes();
+        $paymentTypes = array_keys($availableTypes);
+        $onlineTypes = array_keys(array_filter($availableTypes, fn ($type) => $type['requires_account_number']));
 
         $request->validate(array_merge([
             'items' => 'required|array|min:1',
@@ -128,7 +169,7 @@ class OrderController extends Controller
                     }
 
                     if ($request->hasFile('proof_image')) {
-                        $path = $request->file('proof_image')->store('payments', 'public');
+                        $path = $request->file('proof_image')->store('payments', config('filesystems.payment_proof_disk', 'public'));
                         $paymentData['proof_image'] = $path;
                     }
 

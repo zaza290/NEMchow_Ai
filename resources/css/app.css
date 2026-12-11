@@ -256,6 +256,41 @@
       border-radius: 10px !important;
     }
 
+    /* Registration's dark input text was being placed on the hard-coded pale
+       mobile input surface above. Resolve both sides from the active theme. */
+    .auth-root.auth-register-root input:not([type="checkbox"]):not([type="radio"]) {
+      background-color: var(--color-background) !important;
+      color: var(--color-text) !important;
+      border-color: var(--color-border) !important;
+    }
+
+    .auth-root.auth-register-root input::placeholder {
+      color: var(--color-text-muted) !important;
+      opacity: 1;
+    }
+
+    .auth-root.auth-register-root input:focus {
+      outline: 2px solid var(--color-focus) !important;
+      outline-offset: 2px;
+    }
+
+    .auth-root.auth-register-root button[type="submit"] {
+      background: var(--color-primary) !important;
+      color: var(--color-on-primary) !important;
+      border-radius: 10px !important;
+    }
+
+    .auth-root.auth-register-root button[type="submit"]:disabled {
+      background: var(--color-text-muted) !important;
+      color: var(--color-background) !important;
+      cursor: not-allowed;
+    }
+
+    .auth-root.auth-register-root [class*="bg-nc-accent"] {
+      background: var(--color-primary-light) !important;
+      color: var(--color-primary) !important;
+    }
+
     .store-page,
     .stores-page {
       padding-left: 0;
@@ -448,4 +483,82 @@
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background-color: var(--color-text-muted);
+}
+
+/* NEMCHOW DARK MODE MOBILE SHELL FIX */
+@media (max-width: 767px) {
+    html.dark .app-root,
+    html.dark .app-mobile-main {
+        background: #0B1A33 !important;
+        color: #E5EDF9;
+    }
+
+    html.dark .mobile-app-header,
+    html.dark .mobile-bottom-nav {
+        background: #0E2140 !important;
+        border-color: #24395E !important;
+    }
+
+    html.dark .mobile-app-header button {
+        background: #17365F !important;
+        color: #D7E8FF !important;
+    }
+
+    html.dark .mobile-bottom-nav a,
+    html.dark .mobile-bottom-nav button {
+        color: #A9BBD6 !important;
+    }
+
+    html.dark .mobile-bottom-nav .text-nc-accent-text,
+    html.dark .mobile-bottom-nav .bg-nc-accent-soft {
+        color: #BFDBFE !important;
+        background: #17365F !important;
+    }
+}
+/* NEMCHOW MOBILE DARK MODE SURFACE OVERRIDES */
+@media (max-width: 767px) {
+    html.dark .app-root,
+    html.dark .app-mobile-main {
+        background: #0B1A33 !important;
+        color: #E5EDF9 !important;
+    }
+
+    html.dark .app-mobile-main .menu-card,
+    html.dark .app-mobile-main .store-card,
+    html.dark .app-mobile-main .store-search {
+        background: #0E2140 !important;
+        border-color: #24395E !important;
+        color: #E5EDF9 !important;
+    }
+
+    html.dark .app-mobile-main .menu-card h3,
+    html.dark .app-mobile-main .menu-card h4,
+    html.dark .app-mobile-main .store-card h3 {
+        color: #E5EDF9 !important;
+    }
+
+    html.dark .app-mobile-main .menu-card p,
+    html.dark .app-mobile-main .store-card p {
+        color: #A9BBD6 !important;
+    }
+
+    html.dark .app-mobile-main .store-search input {
+        background: transparent !important;
+        color: #E5EDF9 !important;
+    }
+
+    html.dark .app-mobile-main .store-search input::placeholder {
+        color: #A9BBD6 !important;
+    }
+
+    html.dark .app-mobile-main .menu-card .bg-slate-50,
+    html.dark .app-mobile-main .menu-card .bg-white {
+        background-color: #17365F !important;
+        color: #E5EDF9 !important;
+    }
+
+    html.dark .app-mobile-main .customer-cart-page > div,
+    html.dark .app-mobile-main .cart-store-group {
+        color: #E5EDF9;
+    }
 }

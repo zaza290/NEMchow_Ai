@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\ChatDataRepository;
 use App\Services\LlmService;
 use App\Services\RagSearchService;
 use App\Models\User;
@@ -48,10 +49,14 @@ class AiChatLanguageTest extends TestCase
         $this->mock(RagSearchService::class)
             ->shouldNotReceive('search');
 
-        $this->mock(LlmService::class)
-            ->shouldReceive('ask')
+        $this->mock(ChatDataRepository::class)
+            ->shouldReceive('matchingAvailableItems')
             ->once()
-            ->andReturn('Here are the available items.');
+            ->with('What food is available right now?')
+            ->andReturn(collect());
+
+        $this->mock(LlmService::class)
+            ->shouldNotReceive('ask');
 
         $this->actingAs(User::factory()->create())
             ->postJson(route('ai.chat'), [
@@ -59,7 +64,8 @@ class AiChatLanguageTest extends TestCase
                 'language' => 'en',
             ])
             ->assertOk()
-            ->assertJsonPath('answer', 'Here are the available items.')
+            ->assertJsonPath('answer', 'No menu items are currently available from open stores.')
+            ->assertJsonPath('intent', 'live_menu')
             ->assertJsonPath('meta.rag', false);
     }
 

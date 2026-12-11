@@ -28,8 +28,8 @@ return [
     // Expected descriptor length (face-api.js FaceRecognitionNet = 128).
     'descriptor_length' => (int) env('FACE_DESCRIPTOR_LENGTH', 128),
 
-    // After this many consecutive failed "sign in with face" attempts the
-    // face profile is soft-locked and the user must use their password.
+    // Legacy compatibility setting. Permanent face-profile lockout is disabled.
+    // Face login attempts are controlled by the face-login rate limiter instead.
     'max_failed_attempts' => (int) env('FACE_MAX_FAILED_ATTEMPTS', 5),
 
     // Browser assets. face-api.js is loaded from a CDN in the browser; the

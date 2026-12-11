@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Events\OrderStatusUpdated;
+use App\Notifications\OrderStatusNotification;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -23,17 +24,18 @@ class OrderController extends Controller
             'status' => 'required|in:pending,confirmed,preparing,ready,delivered,cancelled'
         ]);
 
-        $order->update(['status' => $request->status]);
+        $statusChanged = $order->status !== $request->status;
+        if ($statusChanged) {
+            $order->update([
+                'status' => $request->status,
+                ...($request->status === Order::STATUS_DELIVERED ? ['delivered_at' => now()] : []),
+            ]);
 
-        if ($request->status === 'delivered') {
-            $order->update(['delivered_at' => now()]);
+            broadcast(new OrderStatusUpdated($order));
+            if ($order->order_type !== 'walk_in') {
+                $order->user?->notify(new OrderStatusNotification($order));
+            }
         }
-
-        // Send real-time notification
-        broadcast(new OrderStatusUpdated($order));
-
-        // Send database notification to user
-        $order->user->notify(new \App\Notifications\OrderStatusNotification($order));
 
         return back()->with('success', 'Order status updated!');
     }

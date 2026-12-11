@@ -14,6 +14,7 @@ return [
     */
 
     'default' => env('FILESYSTEM_DISK', 'local'),
+    'payment_proof_disk' => env('PAYMENT_PROOF_DISK', 'public'),
 
     /*
     |--------------------------------------------------------------------------
@@ -24,7 +25,7 @@ return [
     | may even configure multiple disks for the same driver. Examples for
     | most supported storage drivers are configured here for reference.
     |
-    | Supported drivers: "local", "ftp", "sftp", "s3"
+    | Supported drivers: "local", "ftp", "sftp", "s3", "supabase-s3"
     |
     */
 
@@ -40,19 +41,53 @@ return [
 
         'public' => [
             'driver' => env('PUBLIC_DISK_DRIVER', 'local'),
-            'root' => storage_path('app/public'),
-            'url' => env('PUBLIC_DISK_URL', env('AWS_URL', '/storage')),
+            'root' => env('PUBLIC_DISK_DRIVER', 'local') === 'supabase-s3'
+                ? ''
+                : storage_path('app/public'),
+            'url' => env('PUBLIC_DISK_DRIVER', 'local') === 'supabase-s3'
+                ? env('SUPABASE_S3_PUBLIC_URL')
+                : env('PUBLIC_DISK_URL', env('AWS_URL', '/storage')),
             'visibility' => 'public',
-            'key' => env('AWS_ACCESS_KEY_ID'),
-            'secret' => env('AWS_SECRET_ACCESS_KEY'),
-            'region' => env('AWS_DEFAULT_REGION', 'auto'),
-            'bucket' => env('AWS_BUCKET'),
-            'endpoint' => env('AWS_ENDPOINT'),
-            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => false,
+            'key' => env('SUPABASE_S3_ACCESS_KEY_ID', env('AWS_ACCESS_KEY_ID')),
+            'secret' => env('SUPABASE_S3_SECRET_ACCESS_KEY', env('AWS_SECRET_ACCESS_KEY')),
+            'region' => env('SUPABASE_S3_REGION', env('AWS_DEFAULT_REGION', 'auto')),
+            'bucket' => env('SUPABASE_S3_PUBLIC_BUCKET', env('AWS_BUCKET')),
+            'endpoint' => env('SUPABASE_S3_ENDPOINT', env('AWS_ENDPOINT')),
+            'use_path_style_endpoint' => env('PUBLIC_DISK_DRIVER', 'local') === 'supabase-s3'
+                ? true
+                : env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'throw' => true,
             'report' => false,
         ],
 
+        'supabase-public' => [
+            'driver' => 'supabase-s3',
+            'key' => env('SUPABASE_S3_ACCESS_KEY_ID'),
+            'secret' => env('SUPABASE_S3_SECRET_ACCESS_KEY'),
+            'region' => env('SUPABASE_S3_REGION', 'ap-southeast-1'),
+            'bucket' => env('SUPABASE_S3_PUBLIC_BUCKET', 'nemchow-public-assets'),
+            'endpoint' => env('SUPABASE_S3_ENDPOINT'),
+            'url' => env('SUPABASE_S3_PUBLIC_URL'),
+            'root' => '',
+            'use_path_style_endpoint' => true,
+            'visibility' => 'public',
+            'throw' => true,
+            'report' => false,
+        ],
+
+        'supabase-private' => [
+            'driver' => 'supabase-s3',
+            'key' => env('SUPABASE_S3_ACCESS_KEY_ID'),
+            'secret' => env('SUPABASE_S3_SECRET_ACCESS_KEY'),
+            'region' => env('SUPABASE_S3_REGION', 'ap-southeast-1'),
+            'bucket' => env('SUPABASE_S3_PRIVATE_BUCKET', 'nemchow-private-payments'),
+            'endpoint' => env('SUPABASE_S3_ENDPOINT'),
+            'root' => '',
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ],
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

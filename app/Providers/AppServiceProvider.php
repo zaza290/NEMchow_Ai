@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
@@ -30,6 +34,97 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+        // Supabase Storage S3-compatible filesystem driver.
+        // ACL parameters are removed because Supabase Storage does not support S3 ACLs.
+        $this->app['filesystem']->extend('supabase-s3', function ($app, array $config) {
+            foreach (['key', 'secret', 'region', 'bucket', 'endpoint'] as $required) {
+                if (
+                    ! isset($config[$required]) ||
+                    trim((string) $config[$required]) === ''
+                ) {
+                    throw new \InvalidArgumentException(
+                        "Supabase S3 disk configuration is missing [{$required}]."
+                    );
+                }
+            }
+
+            $client = new \Aws\S3\S3Client([
+                'version' => 'latest',
+                'region' => $config['region'],
+                'endpoint' => $config['endpoint'],
+                'credentials' => [
+                    'key' => $config['key'],
+                    'secret' => $config['secret'],
+                ],
+                'use_path_style_endpoint' => $config['use_path_style_endpoint'] ?? true,
+            ]);
+
+            $client->getHandlerList()->appendInit(
+                \Aws\Middleware::mapCommand(
+                    static function (\Aws\CommandInterface $command) {
+                        unset($command['ACL']);
+
+                        return $command;
+                    }
+                ),
+                'supabase-remove-unsupported-acl'
+            );
+
+            $root = (string) ($config['root'] ?? '');
+            $visibility = (string) ($config['visibility'] ?? 'public');
+
+            $adapter = new \App\Filesystem\SupabaseS3Adapter(
+                $client,
+                (string) $config['bucket'],
+                $visibility,
+                $root,
+                null,
+                null,
+                $config['options'] ?? [],
+                (bool) ($config['stream_reads'] ?? false),
+            );
+
+            if ($config['read-only'] ?? false) {
+                $adapter = new \League\Flysystem\ReadOnly\ReadOnlyFilesystemAdapter($adapter);
+            }
+
+            if (! empty($config['prefix'])) {
+                $adapter = new \League\Flysystem\PathPrefixing\PathPrefixedAdapter(
+                    $adapter,
+                    $config['prefix']
+                );
+            }
+
+            $config['retain_visibility'] = false;
+
+            $flysystem = new \League\Flysystem\Filesystem(
+                $adapter,
+                \Illuminate\Support\Arr::only($config, [
+                    'directory_visibility',
+                    'disable_asserts',
+                    'retain_visibility',
+                    'temporary_url',
+                    'url',
+                    'visibility',
+                ])
+            );
+
+            return new \Illuminate\Filesystem\AwsS3V3Adapter(
+                $flysystem,
+                $adapter,
+                $config,
+                $client
+            );
+        });
+
+        RateLimiter::for('face-login', function (Request $request) {
+            $email = Str::transliterate(
+                Str::lower(trim((string) $request->input('email')))
+            );
+
+            return Limit::perMinute(5)->by($email.'|'.$request->ip());
+        });
+
         if (env('APP_ENV') !== 'local') {
             URL::forceScheme('https');
         }

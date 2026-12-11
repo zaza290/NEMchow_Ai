@@ -3,6 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Models\Order;
+use App\Notifications\OrderStatusNotification;
+use App\Services\PaymentAvailability;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -30,10 +32,18 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $paymentAvailability = app(PaymentAvailability::class);
+
         return array_merge(parent::share($request), [
             'auth' => [
                 'user' => $request->user(),
             ],
+            'unreadOrderNotifications' => fn () => $request->user()?->isCustomer()
+                ? $request->user()->notifications()
+                    ->whereNull('read_at')
+                    ->where('type', OrderStatusNotification::class)
+                    ->count()
+                : 0,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
@@ -57,8 +67,12 @@ class HandleInertiaRequests extends Middleware
                 ]
                 : null,
             'storageUrl' => rtrim((string) config('filesystems.disks.public.url', '/storage'), '/'),
-            // Single source of truth for payment types (config/payments.php).
-            'paymentTypes' => array_values(config('payments.types', [])),
+            // Payment catalog is filtered by the same server-side availability gate used at checkout.
+            'paymentTypes' => array_values($paymentAvailability->availableTypes()),
+            'paymentAvailability' => [
+                'online_enabled' => $paymentAvailability->onlinePaymentsEnabled(),
+                'cod_enabled' => $paymentAvailability->codAvailable(),
+            ],
         ]);
     }
 }

@@ -22,3 +22,8 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Protect local environment files and backups
+.env.*
+!.env.example
+!.env.testing

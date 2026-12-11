@@ -139,6 +139,12 @@
 
               <div>
                 <label class="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-400">Payment method</label>
+                <p
+                  v-if="!page.props.paymentAvailability?.online_enabled"
+                  class="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] font-semibold text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200"
+                >
+                  Online GCash and Maya payments are temporarily unavailable. Cash sales remain available.
+                </p>
                 <div class="grid grid-cols-2 gap-3">
                   <button
                     v-for="type in paymentTypes"

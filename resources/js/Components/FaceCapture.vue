@@ -101,6 +101,7 @@ const props = defineProps({
     modelsUrl: { type: String, required: true },
     descriptorLength: { type: Number, default: 128 },
     threshold: { type: Number, default: 0.5 },
+    // Deprecated: capture no longer requires blinking.
     requiredBlinks: { type: Number, default: 1 },
     label: { type: String, default: 'Enable camera' },
 })
@@ -115,20 +116,16 @@ const status = ref('idle') // idle | loading | scanning | done | error
 const errorMessage = ref('')
 const guidance = ref('')
 const faceCount = ref(0)
-const blinks = ref(0)
 
 let stream = null
 let loopTimer = null
-let eyesClosed = false
 let busy = false
+let stableDetections = 0
+const REQUIRED_STABLE_DETECTIONS = 3
 let destroyed = false
 let brightnessCanvas = null
 
-// Eye Aspect Ratio thresholds (open vs. closed) for the blink liveness check.
-const EAR_CLOSED = 0.22
-const EAR_OPEN = 0.26
-const LEFT_EYE = [36, 37, 38, 39, 40, 41]
-const RIGHT_EYE = [42, 43, 44, 45, 46, 47]
+
 
 /* ------------------------------------------------------------------ */
 /* Asset loading                                                       */
@@ -207,9 +204,8 @@ const stopCamera = () => {
 const start = async () => {
     errorMessage.value = ''
     guidance.value = 'Requesting camera…'
-    blinks.value = 0
     faceCount.value = 0
-    eyesClosed = false
+    stableDetections = 0
     descriptor.value = null
     status.value = 'loading'
 
@@ -305,41 +301,35 @@ const tick = async () => {
         faceCount.value = results.length
 
         if (results.length === 0) {
-            guidance.value = 'No face detected — move closer and look at the camera.'
+            stableDetections = 0
+            guidance.value = 'No face detected - move closer and look at the camera.'
         } else if (results.length > 1) {
-            guidance.value = 'Multiple faces detected — make sure you are alone in the frame.'
+            stableDetections = 0
+            guidance.value = 'Multiple faces detected - make sure you are alone in the frame.'
         } else {
             const detection = results[0]
-
-            // Liveness: count a blink when the eyes close and then reopen.
-            const positions = detection.landmarks.positions
-            const left = LEFT_EYE.map((i) => positions[i])
-            const right = RIGHT_EYE.map((i) => positions[i])
-            const ear = (eyeAspectRatio(left) + eyeAspectRatio(right)) / 2
-
-            if (ear < EAR_CLOSED) {
-                eyesClosed = true
-            } else if (ear > EAR_OPEN && eyesClosed) {
-                eyesClosed = false
-                blinks.value += 1
-            }
-
             const brightness = sampleBrightness()
 
             if (brightness < 45) {
-                guidance.value = 'Too dark — move somewhere brighter.'
+                stableDetections = 0
+                guidance.value = 'Too dark - move somewhere brighter.'
             } else if (brightness > 242) {
-                guidance.value = 'Too bright — reduce the light behind you.'
-            } else if (blinks.value < props.requiredBlinks) {
-                const remaining = props.requiredBlinks - blinks.value
-                guidance.value = `Blink slowly to confirm you are live (${remaining} left).`
+                stableDetections = 0
+                guidance.value = 'Too bright - reduce the light behind you.'
             } else {
-                capture(detection)
-                return
+                stableDetections += 1
+
+                if (stableDetections >= REQUIRED_STABLE_DETECTIONS) {
+                    capture(detection)
+                    return
+                }
+
+                guidance.value = `Hold still and look at the camera (${stableDetections}/${REQUIRED_STABLE_DETECTIONS}).`
             }
         }
     } catch {
-        // A single unreadable frame is not fatal — keep scanning.
+        stableDetections = 0
+        // A single unreadable frame is not fatal - keep scanning.
     } finally {
         busy = false
         scheduleLoop()
@@ -372,7 +362,7 @@ const statusLabel = computed(() => {
     return faceCount.value === 1 ? '1 face detected' : `${faceCount.value} faces detected`
 })
 
-const statusTextClass = computed(() => (status.value === 'error' ? 'text-rose-500' : 'text-slate-400'))
+const statusTextClass = computed(() => (status.value === 'error' ? 'text-[var(--color-danger)]' : 'text-[var(--color-text-muted)]'))
 
 const statusDotClass = computed(() => {
     if (status.value === 'error') return 'bg-rose-500'
@@ -393,8 +383,8 @@ defineExpose({
         status.value = 'idle'
         guidance.value = ''
         errorMessage.value = ''
-        blinks.value = 0
         faceCount.value = 0
+        stableDetections = 0
     },
 })
 </script>

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <AppLayout title="All Stores">
     <div class="stores-page space-y-10 md:space-y-16">
       <!-- Hero Section - Native App Style -->
@@ -167,7 +167,7 @@ function isStoreOpen(store) {
 
 function formatRating(val) {
   const n = Number(val)
-  if (Number.isNaN(n)) return '—'
+  if (Number.isNaN(n)) return 'â€”'
   return n.toFixed(1)
 }
 </script>
@@ -245,4 +245,47 @@ function formatRating(val) {
 .animate-slide-up {
   animation: slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+/* NEMCHOW STORE MOBILE DARK MODE FIX */
+@media (max-width: 767px) {
+  :global(html.dark) .store-search {
+    background: #0E2140 !important;
+    border-color: #24395E !important;
+  }
+
+  :global(html.dark) .store-search input {
+    color: #E5EDF9 !important;
+    caret-color: #E5EDF9;
+  }
+
+  :global(html.dark) .store-search input::placeholder {
+    color: #A9BBD6 !important;
+  }
+
+  :global(html.dark) .store-search i {
+    color: #22D3EE !important;
+  }
+
+  :global(html.dark) .store-card {
+    background: #0E2140 !important;
+    border-color: #24395E !important;
+  }
+
+  :global(html.dark) .store-card h3 {
+    color: #E5EDF9 !important;
+  }
+
+  :global(html.dark) .store-card p {
+    color: #A9BBD6 !important;
+  }
+
+  :global(html.dark) .store-card [class*="text-blue"] {
+    color: #93C5FD !important;
+  }
+
+  :global(html.dark) .store-card [class*="bg-blue"] {
+    background-color: #19B8D7 !important;
+  }
+}
 </style>
+

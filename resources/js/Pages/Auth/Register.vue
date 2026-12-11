@@ -1,66 +1,73 @@
 <template>
-  <div class="auth-root min-h-screen relative flex items-center justify-center p-6 overflow-hidden">
+  <div class="auth-root auth-register-root min-h-screen relative flex items-center justify-center p-3 sm:p-6 overflow-x-hidden overflow-y-auto">
     <!-- Premium Unsplash Background -->
     <div class="absolute inset-0 z-0">
       <img
         src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=1920&q=80"
         class="w-full h-full object-cover scale-105 animate-slow-zoom"
-        alt="Background"
+        alt=""
       />
       <div class="absolute inset-0 bg-slate-900/40"></div>
     </div>
 
-    <div class="relative z-10 w-full max-w-[500px] animate-fade-in-up">
-      <div class="bg-[var(--color-surface)] p-10 sm:p-12 rounded-xl border-white/20 dark:border-slate-700/30 max-h-[90vh] overflow-y-auto custom-scrollbar">
-        <div class="text-center mb-10">
+    <div class="relative z-10 my-3 w-full max-w-[500px] animate-fade-in-up sm:my-6">
+      <div class="bg-[var(--color-surface)] p-5 sm:p-10 rounded-xl border border-slate-200/80 dark:border-slate-700/70 max-h-[calc(100dvh-1.5rem)] sm:max-h-[90vh] overflow-y-auto custom-scrollbar">
+        <div class="text-center mb-7 sm:mb-10">
           <div class="mb-6 inline-flex h-20 w-20 -rotate-3 items-center justify-center rounded-[2rem] bg-nc-accent p-4 text-4xl text-white transition-transform duration-500 hover:rotate-6">
             <BrandIcon :value="brand.brand.customer" label="NEMChow AI" class="h-full w-full" />
           </div>
           <h2 class="text-3xl font-black text-slate-900 dark:text-white tracking-tighter mb-2">Create Account</h2>
-          <p class="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-[0.15em]">Join the NEMChow AI Community</p>
+          <p class="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-[0.15em]">Join the NEMChow AI Community</p>
         </div>
 
         <form @submit.prevent="submit" class="space-y-6">
           <div class="space-y-2">
-            <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-4">Full Name</label>
-            <input v-model="form.name" type="text" placeholder="Juan Dela Cruz" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border-none rounded-xl text-sm font-bold text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all" />
-            <span v-if="form.errors.name" class="text-[10px] font-bold text-rose-500 ml-4">{{ form.errors.name }}</span>
+            <label for="register-name" class="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest ml-2 sm:ml-4">Full Name</label>
+            <input id="register-name" v-model="form.name" type="text" autocomplete="name" placeholder="Juan Dela Cruz" class="auth-input" :aria-invalid="Boolean(form.errors.name)" aria-describedby="register-name-error" />
+            <span v-if="form.errors.name" id="register-name-error" class="block text-xs font-bold text-[var(--color-danger)] ml-2 sm:ml-4">{{ form.errors.name }}</span>
           </div>
 
           <div class="space-y-2">
-            <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-4">NEMSU Email</label>
-            <input v-model="form.email" type="email" placeholder="name@nemsu.edu.ph" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border-none rounded-xl text-sm font-bold text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all" />
-            <span v-if="form.errors.email" class="text-[10px] font-bold text-rose-500 ml-4">{{ form.errors.email }}</span>
+            <label for="register-email" class="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest ml-2 sm:ml-4">NEMSU Email</label>
+            <input id="register-email" v-model="form.email" type="email" autocomplete="email" placeholder="name@nemsu.edu.ph" class="auth-input" :aria-invalid="Boolean(form.errors.email)" aria-describedby="register-email-error" />
+            <span v-if="form.errors.email" id="register-email-error" class="block text-xs font-bold text-[var(--color-danger)] ml-2 sm:ml-4">{{ form.errors.email }}</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div class="space-y-2">
-              <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-4">ID Number (Optional)</label>
-              <input v-model="form.student_id" type="text" placeholder="e.g. 2024-00001" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border-none rounded-xl text-sm font-bold text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all" />
-              <span v-if="form.errors.student_id" class="text-[10px] font-bold text-rose-500 ml-4">{{ form.errors.student_id }}</span>
+              <label for="register-student-id" class="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest ml-2 sm:ml-4">ID Number (Optional)</label>
+              <input id="register-student-id" v-model="form.student_id" type="text" autocomplete="off" placeholder="e.g. 2024-00001" class="auth-input" :aria-invalid="Boolean(form.errors.student_id)" aria-describedby="register-student-id-error" />
+              <span v-if="form.errors.student_id" id="register-student-id-error" class="block text-xs font-bold text-[var(--color-danger)] ml-2 sm:ml-4">{{ form.errors.student_id }}</span>
             </div>
             <div class="space-y-2">
-              <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-4">Phone</label>
-              <input v-model="form.phone" type="text" placeholder="09XXXXXXXXX" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border-none rounded-xl text-sm font-bold text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all" />
-              <span v-if="form.errors.phone" class="text-[10px] font-bold text-rose-500 ml-4">{{ form.errors.phone }}</span>
+              <label for="register-phone" class="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest ml-2 sm:ml-4">Phone</label>
+              <input id="register-phone" v-model="form.phone" type="tel" autocomplete="tel" placeholder="09XXXXXXXXX" class="auth-input" :aria-invalid="Boolean(form.errors.phone)" aria-describedby="register-phone-error" />
+              <span v-if="form.errors.phone" id="register-phone-error" class="block text-xs font-bold text-[var(--color-danger)] ml-2 sm:ml-4">{{ form.errors.phone }}</span>
             </div>
           </div>
 
           <div class="space-y-2">
-            <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-4">Department / College</label>
-            <input v-model="form.department" type="text" placeholder="e.g. BSIT, BSED" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border-none rounded-xl text-sm font-bold text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all" />
-            <span v-if="form.errors.department" class="text-[10px] font-bold text-rose-500 ml-4">{{ form.errors.department }}</span>
+            <label for="register-department" class="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest ml-2 sm:ml-4">Department / College</label>
+            <input id="register-department" v-model="form.department" type="text" autocomplete="organization-title" placeholder="e.g. BSIT, BSED" class="auth-input" :aria-invalid="Boolean(form.errors.department)" aria-describedby="register-department-error" />
+            <span v-if="form.errors.department" id="register-department-error" class="block text-xs font-bold text-[var(--color-danger)] ml-2 sm:ml-4">{{ form.errors.department }}</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div class="space-y-2">
-              <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-4">Password</label>
-              <input v-model="form.password" :type="showPass ? 'text' : 'password'" placeholder="Min. 8 char" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border-none rounded-xl text-sm font-bold text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all" />
-              <span v-if="form.errors.password" class="text-[10px] font-bold text-rose-500 ml-4">{{ form.errors.password }}</span>
+              <label for="register-password" class="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest ml-2 sm:ml-4">Password</label>
+              <div class="relative">
+                <input id="register-password" v-model="form.password" :type="showPass ? 'text' : 'password'" autocomplete="new-password" placeholder="Min. 8 characters" class="auth-input pr-14" :aria-invalid="Boolean(form.errors.password)" aria-describedby="register-password-error" />
+                <button type="button" class="auth-password-toggle" :aria-label="showPass ? 'Hide password' : 'Show password'" @click="showPass = !showPass"><i class="bi" :class="showPass ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i></button>
+              </div>
+              <span v-if="form.errors.password" id="register-password-error" class="block text-xs font-bold text-[var(--color-danger)] ml-2 sm:ml-4">{{ form.errors.password }}</span>
             </div>
             <div class="space-y-2">
-              <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-4">Confirm</label>
-              <input v-model="form.password_confirmation" :type="showPass ? 'text' : 'password'" placeholder="Re-enter" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border-none rounded-xl text-sm font-bold text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all" />
+              <label for="register-password-confirmation" class="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest ml-2 sm:ml-4">Confirm password</label>
+              <div class="relative">
+                <input id="register-password-confirmation" v-model="form.password_confirmation" :type="showConfirmation ? 'text' : 'password'" autocomplete="new-password" placeholder="Re-enter password" class="auth-input pr-14" :aria-invalid="Boolean(form.errors.password_confirmation)" aria-describedby="register-password-confirmation-error" />
+                <button type="button" class="auth-password-toggle" :aria-label="showConfirmation ? 'Hide password' : 'Show password'" @click="showConfirmation = !showConfirmation"><i class="bi" :class="showConfirmation ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i></button>
+              </div>
+              <span v-if="form.errors.password_confirmation" id="register-password-confirmation-error" class="block text-xs font-bold text-[var(--color-danger)] ml-2 sm:ml-4">{{ form.errors.password_confirmation }}</span>
             </div>
           </div>
 
@@ -69,14 +76,14 @@
             <div class="flex items-start justify-between gap-4">
               <div>
                 <p class="text-[10px] font-black text-slate-700 dark:text-white uppercase tracking-widest">Optional: sign in with your face</p>
-                <p class="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <p class="mt-1 text-xs font-medium text-[var(--color-text-muted)]">
                   Skip this if you prefer. Your password always works too.
                 </p>
               </div>
               <button
                 v-if="!faceSignIn"
                 type="button"
-                class="shrink-0 rounded-xl border border-nc-accent px-4 py-2 text-[10px] font-black uppercase tracking-widest text-nc-accent-text transition-colors hover:bg-nc-accent-soft"
+                class="shrink-0 rounded-xl border border-nc-accent px-4 py-2 text-[10px] font-black uppercase tracking-widest text-[var(--color-accent-text)] transition-colors hover:bg-nc-accent-soft"
                 @click="enableFace"
               >
                 Add face
@@ -84,7 +91,7 @@
               <button
                 v-else
                 type="button"
-                class="shrink-0 rounded-xl border border-slate-200 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-slate-400 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                class="shrink-0 rounded-xl border border-slate-200 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-[var(--color-text-muted)] transition-colors hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
                 @click="disableFace"
               >
                 Skip
@@ -94,7 +101,7 @@
             <template v-if="faceSignIn">
               <label class="flex items-start gap-3 cursor-pointer">
                 <input v-model="faceConsent" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-nc-accent focus:ring-blue-500/20" />
-                <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                <span class="text-xs font-bold text-[var(--color-text)]">
                   I agree that an encrypted numeric face signature is stored on my account.
                   No photo or video is kept, and I can remove it later from my profile.
                 </span>
@@ -110,15 +117,15 @@
                 label="Start camera"
                 @captured="onFaceCaptured"
               />
-              <p v-else class="rounded-xl border border-dashed border-slate-200 py-4 text-center text-[11px] font-medium text-slate-400 dark:border-slate-700">
+              <p v-else class="rounded-xl border border-dashed border-slate-200 py-4 text-center text-xs font-medium text-[var(--color-text-muted)] dark:border-slate-700">
                 Tick the consent box to open the camera.
               </p>
 
-              <p v-if="faceError" class="text-[11px] font-bold text-rose-500">{{ faceError }}</p>
-              <p v-else-if="faceDescriptor" class="text-[11px] font-bold text-emerald-600">
+              <p v-if="faceError" class="text-xs font-bold text-[var(--color-danger)]">{{ faceError }}</p>
+              <p v-else-if="faceDescriptor" class="text-xs font-bold text-[var(--color-success)]">
                 Face captured — it will be saved when you create your account.
               </p>
-              <p v-else-if="faceConsent" class="text-[11px] font-medium text-slate-400">
+              <p v-else-if="faceConsent" class="text-xs font-medium text-[var(--color-text-muted)]">
                 No face captured yet — you can still create your account without it.
               </p>
 
@@ -127,7 +134,7 @@
                 <summary class="cursor-pointer text-[10px] font-black uppercase tracking-widest text-slate-600 dark:text-slate-300">
                   No camera on this laptop? Use your phone camera
                 </summary>
-                <ol class="mt-3 space-y-2 pl-5 text-[11px] font-medium leading-relaxed text-slate-500 dark:text-slate-400 list-decimal">
+                <ol class="mt-3 space-y-2 pl-5 text-xs font-medium leading-relaxed text-[var(--color-text-muted)] list-decimal">
                   <li>
                     On your Android phone, enable <strong>Developer options</strong>, then <strong>USB debugging</strong>
                     (Settings &rsaquo; About phone &rsaquo; tap <strong>Build number</strong> 7 times, then
@@ -152,7 +159,7 @@
                   </li>
                   <li>Allow camera access when Chrome asks, then complete the face step on the phone.</li>
                 </ol>
-                <p class="mt-3 text-[10px] font-medium text-slate-400 dark:text-slate-500">
+                <p class="mt-3 text-xs font-medium text-[var(--color-text-muted)]">
                   Tip: without a camera you can still finish registration — just tick nothing here and use e-mail + password.
                 </p>
               </details>
@@ -162,7 +169,7 @@
           <button
             type="submit"
             :disabled="form.processing"
-            class="w-full py-5 bg-nc-accent text-white text-sm font-black uppercase tracking-widest rounded-xl hover:bg-nc-accent-hover hover:scale-[1.02] transition-all active:scale-95 disabled:opacity-50 disabled:grayscale"
+            class="auth-register-submit w-full py-5 bg-[var(--color-primary)] text-[var(--color-on-primary)] text-sm font-black uppercase tracking-widest rounded-xl hover:bg-[var(--color-primary-hover)] hover:scale-[1.02] transition-all active:scale-95 disabled:cursor-not-allowed"
           >
             {{ form.processing ? 'Registering...' : 'Create Account' }}
           </button>
@@ -173,7 +180,7 @@
             <div class="w-full border-t border-slate-200 dark:border-slate-700/50"></div>
           </div>
           <div class="relative flex justify-center text-xs uppercase">
-            <span class="bg-white dark:bg-slate-800 px-4 text-slate-500 font-black tracking-widest">OR</span>
+            <span class="bg-[var(--color-surface)] px-4 text-[var(--color-text-muted)] font-black tracking-widest">OR</span>
           </div>
         </div>
 
@@ -192,7 +199,7 @@
           Continue with Google
         </a>
 
-        <p class="text-center mt-10 text-sm font-bold text-slate-500 dark:text-slate-400">
+        <p class="text-center mt-10 text-sm font-bold text-[var(--color-text-muted)]">
           Already have an account? <Link :href="route('login')" class="text-nc-accent-text hover:text-nc-accent-hover font-black hover:underline">Sign In</Link>
         </p>
       </div>
@@ -216,6 +223,7 @@ defineProps({
 })
 
 const showPass = ref(false)
+const showConfirmation = ref(false)
 
 const form = useForm({
   name: '',
@@ -274,6 +282,50 @@ const submit = () => {
 </script>
 
 <style scoped>
+.auth-input {
+  @apply block min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base font-semibold text-slate-900 transition-colors placeholder:opacity-100 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-blue-400 dark:focus:ring-blue-400/20 sm:px-6 sm:py-4 sm:text-sm;
+  color: var(--color-text) !important;
+  background-color: var(--color-background) !important;
+  border-color: var(--color-border) !important;
+}
+
+.auth-input::placeholder {
+  color: var(--color-text-muted) !important;
+  opacity: 1;
+}
+
+.auth-input:focus {
+  outline: 2px solid var(--color-focus) !important;
+  outline-offset: 2px;
+  border-color: var(--color-focus) !important;
+}
+
+.auth-input:focus-visible,
+.auth-password-toggle:focus-visible {
+  outline: 3px solid var(--color-focus) !important;
+  outline-offset: 2px;
+}
+
+.auth-password-toggle {
+  @apply absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--color-text-muted)] transition-colors hover:text-nc-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:text-blue-300;
+}
+
+.auth-register-submit {
+  background-color: var(--color-primary) !important;
+  color: var(--color-on-primary) !important;
+}
+
+.auth-register-submit:hover:not(:disabled) {
+  background-color: var(--color-primary-hover) !important;
+}
+
+.auth-register-submit:disabled {
+  background-color: var(--color-text-muted) !important;
+  color: var(--color-background) !important;
+  cursor: not-allowed;
+  transform: none;
+}
+
 .animate-slow-zoom {
   animation: slow-zoom 20s ease-in-out infinite alternate;
 }

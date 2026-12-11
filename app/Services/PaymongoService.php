@@ -7,12 +7,14 @@ use Illuminate\Support\Facades\Log;
 
 class PaymongoService
 {
-    protected string $secretKey;
+    protected ?string $secretKey;
     protected string $baseUrl = 'https://api.paymongo.com/v1';
+    private ?PaymentAvailability $availability;
 
-    public function __construct()
+    public function __construct(?PaymentAvailability $availability = null)
     {
         $this->secretKey = config('services.paymongo.secret_key');
+        $this->availability = $availability;
     }
 
     /**
@@ -32,6 +34,10 @@ class PaymongoService
         array $paymentMethodTypes = ['gcash', 'paymaya', 'card'],
         bool $sendEmailReceipt = true
     ): ?array {
+        if (!($this->availability ?? app(PaymentAvailability::class))->onlinePaymentsEnabled()) {
+            return null;
+        }
+
         try {
             $response = Http::connectTimeout(3)
                 ->timeout((int) config('services.paymongo.timeout', 15))

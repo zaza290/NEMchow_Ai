@@ -42,6 +42,8 @@ return [
     ],
 
     'paymongo' => [
+        // Off unless explicitly enabled after the account and live credentials are verified.
+        'enabled' => filter_var(env('PAYMONGO_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
         'public_key' => env('PAYMONGO_PUBLIC_KEY'),
         'secret_key' => env('PAYMONGO_SECRET_KEY'),
         'timeout' => (int) env('PAYMONGO_TIMEOUT', 15),
@@ -95,6 +97,15 @@ return [
     ],
 
     'ai' => [
+        'python_gateway_key' => env('NEMCHOW_PYTHON_GATEWAY_KEY'),
+        // Laravel-to-Python prepared generation gateway.
+        'python_gateway_url' => env(
+            'NEMCHOW_PYTHON_AI_URL',
+            'http://127.0.0.1:8002/generate-prepared'
+        ),
+        'python_api_key' => env('NEMCHOW_PYTHON_API_KEY'),
+        'python_timeout' => (int) env('NEMCHOW_PYTHON_TIMEOUT', 18),
+
         // Which provider answers questions: cloudflare | ollama
         'llm_provider' => env('AI_LLM_PROVIDER', 'ollama'),
 

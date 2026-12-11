@@ -27,6 +27,26 @@
           {{ status || $page.props.flash.error }}
         </div>
 
+        <div
+          v-if="isMessengerBrowser"
+          role="alert"
+          class="mb-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-100"
+        >
+          <div class="flex items-center gap-2 font-black mb-2">
+            <i class="bi bi-shield-check" aria-hidden="true"></i>
+            Secure Google Sign-In
+          </div>
+
+          <p class="leading-relaxed">
+            You're using Messenger's in-app browser. Google sign-in may be blocked here.
+            For the best experience, open NEMChow AI in Google Chrome.
+          </p>
+
+          <p class="mt-2 text-xs font-semibold">
+            Tap the three-dot menu in Messenger, then select "Open in browser" or
+            "Open in Chrome" if available.
+          </p>
+        </div>
         <form @submit.prevent="submit" class="space-y-4 sm:space-y-6">
           <div class="space-y-2">
             <label for="email" class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-4">Email Address</label>
@@ -35,7 +55,7 @@
               v-model="form.email"
               type="email"
               placeholder="name@nemsu.edu.ph"
-              class="w-full px-3 sm:px-6 py-3 sm:py-4 bg-slate-50 dark:bg-slate-900/50 border-none rounded-lg text-sm font-bold text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all"
+              class="w-full px-3 sm:px-6 py-3 sm:py-4 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-4 focus:ring-blue-500/20 transition-all"
               :class="{ 'ring-2 ring-rose-500/50': form.errors.email }"
             />
             <span v-if="form.errors.email" class="text-[10px] font-bold text-rose-500 ml-4">{{ form.errors.email }}</span>
@@ -49,7 +69,7 @@
                 v-model="form.password"
                 :type="showPass ? 'text' : 'password'"
                 placeholder="••••••••"
-                class="w-full px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-50 dark:bg-slate-900/50 border-none rounded-xl text-sm font-bold text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all"
+                class="w-full px-4 sm:px-6 py-3.5 sm:py-4 pr-14 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-4 focus:ring-blue-500/20 transition-all"
                 :class="{ 'ring-2 ring-rose-500/50': form.errors.password }"
               />
               <button type="button" @click="showPass = !showPass" class="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-slate-400 hover:text-nc-accent-text transition-colors" aria-label="Toggle password visibility">
@@ -129,6 +149,8 @@ defineProps({
 
 const showPass = ref(false)
 const isEmbedded = typeof window !== 'undefined' && window.self !== window.top
+const isMessengerBrowser = typeof navigator !== 'undefined'
+  && /FBAN|FBAV|FB_IAB|FB4A|Messenger/i.test(navigator.userAgent || '')
 
 const form = useForm({
   email: '',

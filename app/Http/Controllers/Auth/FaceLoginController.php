@@ -11,11 +11,6 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/**
- * "Sign in with face": compares a live descriptor captured in the browser
- * against the encrypted descriptor stored for the account. Falls back to the
- * normal password login when there is no match or no profile.
- */
 class FaceLoginController extends Controller
 {
     public function create(): Response
@@ -30,6 +25,12 @@ class FaceLoginController extends Controller
 
     public function store(Request $request)
     {
+        if (! config('face.enabled', true)) {
+            throw ValidationException::withMessages([
+                'face' => 'Face sign-in is currently unavailable. Please use your password.',
+            ]);
+        }
+
         $length = (int) config('face.descriptor_length', 128);
 
         $data = $request->validate([
@@ -38,11 +39,17 @@ class FaceLoginController extends Controller
             'descriptor.*' => 'numeric',
         ]);
 
+        if (! FaceMatcher::isValidDescriptor($data['descriptor'], $length)) {
+            throw ValidationException::withMessages([
+                'face' => 'Face sign-in failed. Please use your email and password instead.',
+            ]);
+        }
+
         $user = User::where('email', $data['email'])->first();
 
-        if (! $user || ! $user->face_verified) {
+        if (! $user || ! $user->face_verified || ! $user->is_active) {
             throw ValidationException::withMessages([
-                'face' => 'No face profile is enrolled for that e-mail. Please sign in with your password.',
+                'face' => 'Face sign-in failed. Please use your email and password instead.',
             ]);
         }
 
@@ -50,33 +57,33 @@ class FaceLoginController extends Controller
 
         if (! $profile || ! $profile->isUsable()) {
             throw ValidationException::withMessages([
-                'face' => 'Face sign-in is unavailable for this account. Please use your password.',
-            ]);
-        }
-
-        if (! $user->is_active) {
-            throw ValidationException::withMessages([
-                'face' => 'This account has been disabled. Please contact an administrator.',
+                'face' => 'Face sign-in failed. Please use your email and password instead.',
             ]);
         }
 
         $stored = $profile->encrypted_descriptor;
 
-        if (! is_array($stored) || count($stored) !== count($data['descriptor'])) {
+        if (
+            ! is_array($stored)
+            || ! FaceMatcher::isValidDescriptor($stored, $length)
+        ) {
             throw ValidationException::withMessages([
-                'face' => 'The stored face profile is not compatible. Please re-enroll your face.',
+                'face' => 'Face sign-in failed. Please use your email and password instead.',
             ]);
         }
 
-        if (! FaceMatcher::matches($stored, $data['descriptor'])) {
-            $profile->increment('failed_attempts');
+        $matched = FaceMatcher::matches($stored, $data['descriptor']);
 
+        if (! $matched) {
             throw ValidationException::withMessages([
-                'face' => 'Face did not match. Please try again or sign in with your password.',
+                'face' => 'Face sign-in failed. Please use your email and password instead.',
             ]);
         }
 
-        $profile->update(['failed_attempts' => 0, 'last_verified_at' => now()]);
+        $profile->update([
+            'failed_attempts' => 0,
+            'last_verified_at' => now(),
+        ]);
 
         Auth::login($user, true);
         $request->session()->regenerate();

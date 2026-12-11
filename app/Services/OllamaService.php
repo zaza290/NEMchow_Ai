@@ -2,11 +2,18 @@
 
 namespace App\Services;
 
+use App\Services\AI\Contracts\LlmProvider;
+
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
-class OllamaService
+class OllamaService implements LlmProvider
 {
+    public function provider(): string
+    {
+        return 'ollama';
+    }
+
     /**
      * Backwards-compatible entry point used by the CLI test scripts.
      * Accepts RAG knowledge documents and produces an answer.

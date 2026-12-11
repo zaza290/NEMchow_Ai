@@ -90,7 +90,7 @@
           </div>
 
           <!-- Grounded product recommendations -->
-          <div v-if="msg.recommendations && msg.recommendations.length" class="grid grid-cols-1 gap-2">
+          <div v-if="shouldShowMenuCards(msg.responseType, msg.recommendations)" class="grid grid-cols-1 gap-2">
             <a
               v-for="item in msg.recommendations"
               :key="item.id"
@@ -104,6 +104,7 @@
               <div class="min-w-0 flex-1">
                 <div class="text-xs font-black text-slate-800 dark:text-slate-100 truncate">{{ item.name }}</div>
                 <div class="text-[10px] font-semibold text-slate-400 truncate">{{ item.store_name }}</div>
+                <div v-if="item.quantity" class="text-[10px] font-bold text-blue-600">{{ item.quantity }} × in budget plan</div>
               </div>
               <div class="text-sm font-black text-blue-600 shrink-0">₱{{ item.price.toFixed(2) }}</div>
             </a>
@@ -167,6 +168,7 @@ import { usePage } from '@inertiajs/vue3'
 import axios from 'axios'
 import { icons } from '@/config/icons'
 import { useStorageUrl } from '@/Composables/useStorageUrl'
+import { canStartChatRequest, shouldShowMenuCards, uniqueRecommendations } from '@/Components/aiChatResponse'
 
 const { storageUrl } = useStorageUrl()
 
@@ -276,7 +278,7 @@ const clearChat = () => {
 const send = async (preset) => {
   const text = (typeof preset === 'string' ? preset : input.value).trim()
 
-  if (!text || isLoading.value) {
+  if (!canStartChatRequest(text, isLoading.value)) {
     return
   }
 
@@ -290,7 +292,8 @@ const send = async (preset) => {
   scrollToBottom()
 
   try {
-    const { data } = await axios.post(route('ai.chat'), { message: text, language: language.value })
+    const history = messages.value.slice(-9, -1).map(({ role, text: content }) => ({ role, content }))
+    const { data } = await axios.post(route('ai.chat'), { message: text, language: language.value, history })
 
     if (identity !== chatIdentity.value || generation !== requestGeneration) {
       return
@@ -299,7 +302,8 @@ const send = async (preset) => {
     messages.value.push({
       role: 'assistant',
       text: data.answer,
-      recommendations: data.recommendations || [],
+      responseType: data.response_type || 'text',
+      recommendations: uniqueRecommendations(data.recommendations),
     })
   } catch (e) {
     if (identity !== chatIdentity.value || generation !== requestGeneration) {

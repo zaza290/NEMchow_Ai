@@ -5,9 +5,11 @@ use App\Http\Controllers\Auth\VendorAuthenticatedSessionController;
 use App\Http\Controllers\Vendor as Vendor;
 use App\Http\Controllers\AiChatController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\CustomerNotificationController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\CustomerDashboardController;
 use App\Http\Controllers\RatingController;
 use App\Http\Controllers\Admin;
 use App\Models\Order;
@@ -24,17 +26,16 @@ require __DIR__.'/auth.php';
 Route::middleware(['auth'])->get('/dashboard', function () {
     $user = auth()->user();
 
-    // Store operators go to the vendor dashboard.
     if ($user->isVendorAccount()) {
         return redirect()->route('vendor.dashboard');
     }
 
-    // System administrators go to the admin console.
     if ($user->isAdmin()) {
         return redirect()->route('admin.dashboard');
     }
 
-    return redirect()->route('stores.index');
+    return app(\App\Http\Controllers\CustomerDashboardController::class)
+        ->index(request());
 })->name('dashboard');
 
 // ---------------------------------------------------------------------------
@@ -94,7 +95,7 @@ Route::middleware(['auth', 'vendor'])->prefix('vendor')->name('vendor.')->group(
 // ---------------------------------------------------------------------------
 Route::middleware('guest')->group(function () {
     Route::get('/face-login', [FaceLoginController::class, 'create'])->name('face.login');
-    Route::post('/face-login', [FaceLoginController::class, 'store']);
+    Route::post('/face-login', [FaceLoginController::class, 'store'])->middleware('throttle:face-login');
 });
 
 Route::middleware('auth')->group(function () {
@@ -107,10 +108,20 @@ Route::middleware('auth')->group(function () {
 // Customer Routes
 // ---------------------------------------------------------------------------
 Route::middleware(['auth'])->group(function () {
+    Route::get('/customer/notifications', [CustomerNotificationController::class, 'index'])->name('customer.notifications.index');
+    Route::patch('/customer/notifications/{notification}/read', [CustomerNotificationController::class, 'markAsRead'])->name('customer.notifications.read');
+    Route::patch('/customer/notifications/read-all', [CustomerNotificationController::class, 'markAllAsRead'])->name('customer.notifications.read-all');
+
     Route::get('/stores', [StoreController::class, 'index'])->name('stores.index');
     Route::get('/stores/{store}', [StoreController::class, 'show'])->name('stores.show');
 
+    // Customer-facing cart page (separate from the JSON cart API)
+    Route::get('/my-cart', function () {
+        return Inertia::render('Cart/Index');
+    })->name('cart.page');
+
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::post('/orders/{order}/hide', [OrderController::class, 'hideFromHistory'])->name('orders.hide');
     Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::patch('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');

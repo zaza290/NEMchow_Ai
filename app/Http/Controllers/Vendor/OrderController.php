@@ -65,17 +65,18 @@ class OrderController extends Controller
             return back()->with('error', 'Wallet payment must be confirmed before this order can be updated.');
         }
 
-        $order->update(['status' => $data['status']]);
+        $statusChanged = $order->status !== $data['status'];
+        if ($statusChanged) {
+            $order->update([
+                'status' => $data['status'],
+                ...($data['status'] === Order::STATUS_DELIVERED ? ['delivered_at' => now()] : []),
+            ]);
 
-        if ($data['status'] === 'delivered') {
-            $order->update(['delivered_at' => now()]);
-        }
-
-        // Realtime: reaches the customer, the admin console and this store.
-        broadcast(new OrderStatusUpdated($order));
-
-        if ($order->user) {
-            $order->user->notify(new OrderStatusNotification($order));
+            // Realtime and database notifications are sent only after the status is persisted.
+            broadcast(new OrderStatusUpdated($order));
+            if ($order->order_type !== 'walk_in') {
+                $order->user?->notify(new OrderStatusNotification($order));
+            }
         }
 
         return back()->with('success', "Order {$order->order_number} marked as {$data['status']}.");

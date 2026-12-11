@@ -85,6 +85,14 @@
                 View Details
               </Link>
 
+              <!-- Hide from Personal History -->
+              <button
+                @click="hideOrder(order.id)"
+                class="action-btn hide-btn"
+              >
+                <i class="bi bi-eye-slash align-middle"></i> Hide from My History
+              </button>
+
               <!-- Confirm Delivery Button -->
               <button
                 v-if="order.status === 'ready' && order.status !== 'delivered'"
@@ -223,6 +231,12 @@ const confirmDelivery = (orderId) => {
 const cancelOrder = (orderId) => {
   if (confirm('Are you sure you want to cancel this order? It cannot be undone.')) {
     router.patch(route('orders.cancel', orderId))
+  }
+}
+
+const hideOrder = (orderId) => {
+  if (confirm('Hide this order from your personal history? The original order and payment records will remain available to the store and administrators.')) {
+    router.post(route('orders.hide', orderId))
   }
 }
 
@@ -415,7 +429,27 @@ const submitRating = () => {
 .cancel-btn { background: var(--color-danger); color: var(--color-on-primary); border: none; }
 .cancel-btn:hover { background: var(--color-danger); transform: translateY(-2px); }
 
-.rate-btn { background: var(--color-warning); color: var(--color-on-primary); border: none; }
+.hide-btn {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+.hide-btn:hover {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+  transform: translateY(-2px);
+}
+
+.rate-btn {
+  background: #B45309;
+  color: #FFFFFF !important;
+  border: none;
+}
+:global(.dark) .rate-btn,
+:global([data-theme="dark"]) .rate-btn {
+  background: #FBBF24;
+  color: #06122A !important;
+}
 .rate-btn:hover { background: var(--color-warning); }
 .rated-badge { font-size: 0.8rem; color: var(--color-success); font-weight: 700; }
 
@@ -477,6 +511,14 @@ const submitRating = () => {
   resize: none;
   color: var(--color-text);
   margin-bottom: 1rem;
+}
+.rating-textarea {
+  background: var(--color-background);
+  color: var(--color-text);
+}
+.rating-textarea::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
 }
 .rating-textarea:focus { outline: none; border-color: var(--color-primary); }
 

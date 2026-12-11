@@ -24,3 +24,7 @@ window.Echo = new Echo({
     enabledTransports: ['ws', 'wss'],
 });
 */
+
+// Sanctum SPA authentication: preserve session cookies and CSRF protection.
+window.axios.defaults.withCredentials = true;
+window.axios.defaults.withXSRFToken = true;

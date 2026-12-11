@@ -14,9 +14,10 @@
             </div>
           </Link>
 
-          <div class="flex items-center gap-8">
+          <div class="flex items-center gap-6 lg:gap-8">
             <Link :href="route('stores.index')" class="text-xs font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 hover:text-nc-accent-text hover:bg-nc-accent-soft rounded-lg px-3 py-2 transition-colors" :class="{ 'text-nc-accent-text bg-nc-accent-soft': route().current('stores.*') }">Stores</Link>
-            <Link :href="route('orders.index')" class="text-xs font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 hover:text-nc-accent-text hover:bg-nc-accent-soft rounded-lg px-3 py-2 transition-colors" :class="{ 'text-nc-accent-text bg-nc-accent-soft': route().current('orders.*') }">Orders</Link>
+            <Link :href="route('orders.index')" class="relative text-xs font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 hover:text-nc-accent-text hover:bg-nc-accent-soft rounded-lg px-3 py-2 transition-colors" :class="{ 'text-nc-accent-text bg-nc-accent-soft': route().current('orders.*') }"><span>Orders</span><span v-if="unreadOrderNotifications > 0" class="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-800" aria-label="Unread order notifications"></span></Link>
+            <CustomerNotificationBell v-if="isCustomer" :initial-count="unreadOrderNotifications" @count-updated="unreadOrderNotifications = $event" />
 
             <button @click="toggleDark" class="w-10 h-10 rounded-xl flex items-center justify-center text-xl transition-all hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-yellow-400">
               <i class="bi" :class="isDark ? icons.ui.lightMode : icons.ui.darkMode" aria-hidden="true"></i>
@@ -35,6 +36,9 @@
                     <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">{{ userRole || 'Member' }}</div>
                   </div>
                   <div class="p-2 space-y-1">
+                    <Link v-if="user && !isAdmin && !isVendor" :href="route('profile.edit')" class="flex items-center gap-3 px-3 py-2.5 text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-500/10 hover:text-blue-600 rounded-xl transition-colors">
+                      <i class="bi bi-gear" aria-hidden="true"></i> Account Settings
+                    </Link>
                     <Link v-if="isAdmin" :href="route('admin.dashboard')" class="flex items-center gap-3 px-3 py-2.5 text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-500/10 hover:text-blue-600 rounded-xl transition-colors">
                       <i class="bi" :class="icons.chart.bar" aria-hidden="true"></i> Admin Dashboard
                     </Link>
@@ -59,29 +63,48 @@
         <BrandIcon :value="brand.brand.customer" label="NEMChow AI" class="h-7 w-7 text-lg" />
         <span class="text-base font-black tracking-tight text-slate-900 dark:text-white">NEMChow AI</span>
       </div>
-      <button @click="toggleDark" class="w-9 h-9 rounded-lg flex items-center justify-center text-base bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-yellow-400" aria-label="Toggle dark mode">
-        <i class="bi" :class="isDark ? icons.ui.lightMode : icons.ui.darkMode" aria-hidden="true"></i>
-      </button>
+      <div class="flex items-center gap-2">
+        <CustomerNotificationBell v-if="isCustomer" :initial-count="unreadOrderNotifications" @count-updated="unreadOrderNotifications = $event" />
+        <button @click="toggleDark" class="w-9 h-9 rounded-lg flex items-center justify-center text-base bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-yellow-400" aria-label="Toggle dark mode">
+          <i class="bi" :class="isDark ? icons.ui.lightMode : icons.ui.darkMode" aria-hidden="true"></i>
+        </button>
+      </div>
     </header>
 
-    <!-- Mobile Bottom Navigation (Native App Feel) -->
-    <nav class="mobile-bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-[100] h-[68px] px-2 pb-[env(safe-area-inset-bottom)] flex items-center justify-around bg-white/95 dark:bg-slate-950/95 border-t border-slate-200 dark:border-slate-800">
-      <Link :href="route('stores.index')" class="flex h-14 w-[72px] flex-col items-center justify-center gap-1 rounded-xl transition-all active:scale-95" :class="route().current('stores.*') ? 'text-nc-accent-text bg-nc-accent-soft' : 'text-slate-400 hover:text-nc-accent-text'">
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-[100] min-h-[68px] px-1 pb-[env(safe-area-inset-bottom)] flex items-center justify-around bg-white/95 dark:bg-slate-950/95 border-t border-slate-200 dark:border-slate-800">
+
+      <Link :href="route('stores.index')" class="flex-1 min-w-0 max-w-[80px] h-14 flex flex-col items-center justify-center gap-1 rounded-xl transition-all active:scale-95" :class="route().current('stores.*') ? 'text-nc-accent-text bg-nc-accent-soft' : 'text-slate-400 hover:text-nc-accent-text'">
         <BrandIcon :value="icons.auth.home" class="h-5 w-5 text-xl" />
         <span class="text-[9px] font-bold">Home</span>
       </Link>
-      <Link :href="route('orders.index')" class="flex h-14 w-[72px] flex-col items-center justify-center gap-1 rounded-xl transition-all active:scale-95" :class="route().current('orders.*') ? 'text-nc-accent-text bg-nc-accent-soft' : 'text-slate-400 hover:text-nc-accent-text'">
+
+      <Link :href="route('orders.index')" class="relative flex-1 min-w-0 max-w-[80px] h-14 flex flex-col items-center justify-center gap-1 rounded-xl transition-all active:scale-95" :class="route().current('orders.*') ? 'text-nc-accent-text bg-nc-accent-soft' : 'text-slate-400 hover:text-nc-accent-text'">
         <BrandIcon :value="icons.nav.inventory" class="h-5 w-5 text-xl" />
+        <span v-if="unreadOrderNotifications > 0" class="absolute right-5 top-2 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-950" aria-label="Unread order notifications"></span>
         <span class="text-[9px] font-bold">Orders</span>
       </Link>
-      <Link :href="route('stores.index')" class="flex h-14 w-[72px] flex-col items-center justify-center gap-1 rounded-xl transition-all active:scale-95 text-slate-400 hover:text-nc-accent-text hover:bg-nc-accent-soft">
+
+      <Link :href="route('cart.page')" class="flex-1 min-w-0 max-w-[80px] h-14 flex flex-col items-center justify-center gap-1 rounded-xl transition-all active:scale-95" :class="route().current('cart.page') ? 'text-nc-accent-text bg-nc-accent-soft' : 'text-slate-400 hover:text-nc-accent-text hover:bg-nc-accent-soft'">
         <BrandIcon :value="icons.ui.cart" class="h-5 w-5 text-xl" />
         <span class="text-[9px] font-bold">Cart</span>
       </Link>
-      <button @click="dropdownOpen = !dropdownOpen" class="flex h-14 w-[72px] flex-col items-center justify-center gap-1 rounded-xl transition-all active:scale-95" :class="dropdownOpen ? 'text-nc-accent-text bg-nc-accent-soft' : 'text-slate-400 hover:text-nc-accent-text'">
+
+      <button @click="dropdownOpen = !dropdownOpen" class="flex-1 min-w-0 max-w-[80px] h-14 flex flex-col items-center justify-center gap-1 rounded-xl transition-all active:scale-95" :class="dropdownOpen ? 'text-nc-accent-text bg-nc-accent-soft' : 'text-slate-400 hover:text-nc-accent-text'">
         <BrandIcon :value="icons.nav.profile" class="h-5 w-5 text-xl" />
         <span class="text-[9px] font-bold">Profile</span>
       </button>
+
+      <Link
+        v-if="user && !isAdmin && !isVendor"
+        :href="route('profile.edit')"
+        class="flex-1 min-w-0 max-w-[80px] h-14 flex flex-col items-center justify-center gap-1 rounded-xl transition-all active:scale-95"
+        :class="route().current('profile.*') ? 'text-nc-accent-text bg-nc-accent-soft' : 'text-slate-400 hover:text-nc-accent-text'"
+      >
+        <i class="bi bi-gear text-xl" aria-hidden="true"></i>
+        <span class="text-[9px] font-bold">Settings</span>
+      </Link>
+
     </nav>
 
     <!-- Logout Confirmation Modal -->
@@ -137,6 +160,9 @@
           </div>
         </div>
         <div class="space-y-4">
+          <Link v-if="user && !isAdmin && !isVendor" :href="route('profile.edit')" class="flex items-center gap-4 p-5 bg-blue-50 dark:bg-blue-500/10 text-blue-600 rounded-3xl font-black uppercase text-xs tracking-[0.2em]">
+            <i class="bi bi-gear" aria-hidden="true"></i> Account Settings
+          </Link>
           <Link v-if="isAdmin" :href="route('admin.dashboard')" class="flex items-center gap-4 p-5 bg-blue-50 dark:bg-blue-500/10 text-blue-600 rounded-3xl font-black uppercase text-xs tracking-[0.2em]">
             <i class="bi" :class="icons.chart.bar" aria-hidden="true"></i> Admin Dashboard
           </Link>
@@ -176,9 +202,10 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { Link, usePage, router } from '@inertiajs/vue3'
 import AiChatWidget from '@/Components/AiChatWidget.vue'
+import CustomerNotificationBell from '@/Components/CustomerNotificationBell.vue'
 import BrandIcon from '@/Components/BrandIcon.vue'
 import UserAvatar from '@/Components/UserAvatar.vue'
 import { icons } from '@/config/icons'
@@ -206,6 +233,11 @@ const updateDarkMode = () => {
 }
 
 const user = computed(() => page.props.auth?.user || null)
+const unreadOrderNotifications = ref(Number(page.props.unreadOrderNotifications || 0))
+let unreadNotificationPoll = null
+watch(() => page.props.unreadOrderNotifications, (count) => {
+  unreadOrderNotifications.value = Number(count || 0)
+})
 
 onMounted(() => {
   // Initialize theme
@@ -220,6 +252,8 @@ onMounted(() => {
   if (user.value && window.Echo) {
     window.Echo.private(`orders.${user.value.id}`)
       .listen('.order.updated', (e) => {
+        router.reload({ only: ['unreadOrderNotifications'], preserveScroll: true })
+        window.dispatchEvent(new CustomEvent('customer-order-notification-updated'))
         // Refresh the page data if we are on the orders page
         if (window.location.pathname.includes('/orders')) {
           router.reload({ only: ['orders'] })
@@ -229,9 +263,15 @@ onMounted(() => {
         console.log('Order updated:', e.order)
       })
   }
+  if (user.value && !isAdmin.value && !isVendor.value) {
+    unreadNotificationPoll = window.setInterval(() => {
+      router.reload({ only: ['unreadOrderNotifications'], preserveScroll: true })
+    }, 30000)
+  }
 })
 
 onUnmounted(() => {
+  if (unreadNotificationPoll) window.clearInterval(unreadNotificationPoll)
   if (user.value && window.Echo) {
     window.Echo.leave(`orders.${user.value.id}`)
   }
@@ -242,6 +282,7 @@ const userEmail = computed(() => user.value?.email || '')
 const userRole = computed(() => user.value?.role ? user.value.role.toUpperCase() : '')
 const isAdmin = computed(() => user.value?.role === 'admin')
 const isVendor = computed(() => ['vendor', 'vendor_admin'].includes(user.value?.role))
+const isCustomer = computed(() => ['user', 'student', 'faculty', 'customer'].includes(user.value?.role))
 
 const logout = () => {
   showLogoutConfirm.value = true

@@ -29,11 +29,13 @@ class FaceProfile extends Model
     }
 
     /**
-     * Whether this profile can still be used for "sign in with face".
+     * Whether this profile can still be used for face sign-in.
+     *
+     * Failed attempts are not used for permanent account lockout.
+     * The face-login route is protected by request rate limiting.
      */
     public function isUsable(): bool
     {
-        return $this->is_active
-            && $this->failed_attempts < config('face.max_failed_attempts', 5);
+        return $this->is_active;
     }
 }

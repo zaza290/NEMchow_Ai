@@ -7,6 +7,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         channels: __DIR__.'/../routes/channels.php',
         health: '/up',
@@ -14,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         // 1. Payagan ang Render na makapasok (Para gumana ang Login)
         $middleware->trustProxies(at: '*');
+
+        // Enable Sanctum cookie-based SPA authentication for API routes.
+        $middleware->statefulApi();
 
         // 2. Default ito ng Inertia at Vue (Huwag buburahin para hindi mag-blank screen)
         $middleware->web(append: [

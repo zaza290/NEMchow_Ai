@@ -57,6 +57,12 @@ class User extends Authenticatable
     public function isVendorAccount() { return $this->isVendor(); }
     public function isUser() { return $this->role === 'user'; }
 
+    /** Current and legacy customer roles that can own customer orders. */
+    public function isCustomer(): bool
+    {
+        return in_array($this->role, ['user', 'student', 'faculty', 'customer'], true);
+    }
+
     /**
      * The store this vendor operates, resolved from either side of the
      * user <-> store relationship.

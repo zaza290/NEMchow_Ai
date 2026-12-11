@@ -42,6 +42,7 @@ const loadCart = async () => {
                 quantity: item.quantity,
                 store_id: item.menu_item.store_id,
                 store_name: item.menu_item.store.name,
+                store_slug: item.menu_item.store.slug,
                 image: item.menu_item.image,
                 current_stock: item.menu_item.current_stock
             }))
@@ -93,6 +94,7 @@ export function useCart() {
                 quantity: 1,
                 store_id: store.id,
                 store_name: store.name,
+                store_slug: store.slug,
                 image: menuItem.image,
                 current_stock: menuItem.current_stock
             })
@@ -167,6 +169,7 @@ export function useCart() {
                 groups[item.store_id] = {
                     store_id: item.store_id,
                     store_name: item.store_name,
+                    store_slug: item.store_slug,
                     items: []
                 }
             }

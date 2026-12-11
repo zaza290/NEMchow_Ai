@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\PaymongoService;
+use App\Services\PaymentAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -28,7 +29,10 @@ class PosController extends Controller
 {
     use ResolvesVendorStore;
 
-    public function __construct(private PaymongoService $paymongoService)
+    public function __construct(
+        private PaymongoService $paymongoService,
+        private PaymentAvailability $paymentAvailability,
+    )
     {
     }
 
@@ -69,13 +73,22 @@ class PosController extends Controller
     public function store(Request $request)
     {
         $store = $this->vendorStore($request);
+        $requestedMethod = $request->input('payment_method');
+        $catalog = config('payments.types', []);
+        if (isset($catalog[$requestedMethod]['requires_account_number'])
+            && $catalog[$requestedMethod]['requires_account_number']
+            && !$this->paymentAvailability->isAvailable($requestedMethod)) {
+            return back()->withErrors([
+                'payment_method' => 'Online payments are temporarily unavailable. Choose Cash on Delivery if it is shown here.',
+            ])->with('error', 'Online payments are temporarily unavailable. Choose Cash on Delivery if it is shown here.');
+        }
 
         $data = $request->validate([
             'customer_name' => 'nullable|string|max:255',
             'items' => 'required|array|min:1',
             'items.*.menu_item_id' => 'required|integer|exists:menu_items,id',
             'items.*.quantity' => 'required|integer|min:1',
-            'payment_method' => 'required|in:'.implode(',', array_keys(config('payments.types', []))),
+            'payment_method' => 'required|in:'.implode(',', array_keys($this->paymentAvailability->availableTypes())),
             // Only meaningful for counter cash; omitted/empty for GCash/Maya.
             'amount_tendered' => 'nullable|numeric|min:0',
         ]);
@@ -310,6 +323,8 @@ class PosController extends Controller
 
         if ($settlement === 'settled') {
             $this->updateDailySales($store->id, $order->total_amount);
+            $order->refresh();
+            broadcast(new \App\Events\OrderStatusUpdated($order));
         }
 
         return redirect()->route('vendor.pos.receipt', $order);

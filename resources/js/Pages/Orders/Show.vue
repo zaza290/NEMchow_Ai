@@ -403,6 +403,14 @@ const formatDate = (date) => {
   resize: none;
   margin-bottom: 0.75rem;
 }
+.rate-textarea {
+  background: var(--color-background);
+  color: var(--color-text);
+}
+.rate-textarea::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
 .rate-textarea:focus { outline: none; border-color: var(--color-primary); }
 .rate-submit-btn {
   width: 100%;

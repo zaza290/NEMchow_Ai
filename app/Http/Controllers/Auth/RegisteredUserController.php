@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\FaceProfile;
 use App\Models\User;
+use App\Services\FaceMatcher;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,12 +34,8 @@ class RegisteredUserController extends Controller
     /**
      * Handle an incoming registration request.
      *
-     * Face enrollment is optional: when the browser sends a `face_descriptor`
-     * (128 floats) together with `face_consent`, the descriptor is stored
-     * encrypted and the account is marked `face_verified`. If the camera is
-     * unavailable the account is simply created without a face profile.
-     *
-     * @throws \Illuminate\Validation\ValidationException
+     * Face enrollment is optional and only occurs when face recognition
+     * is enabled, consent is provided, and the descriptor is valid.
      */
     public function store(Request $request): RedirectResponse
     {
@@ -59,6 +56,13 @@ class RegisteredUserController extends Controller
             'face_consent' => 'nullable|boolean',
         ]);
 
+        $faceDescriptor = $request->input('face_descriptor');
+
+        $shouldEnrollFace = (bool) config('face.enabled', true)
+            && is_array($faceDescriptor)
+            && $request->boolean('face_consent')
+            && FaceMatcher::isValidDescriptor($faceDescriptor, $descriptorLength);
+
         $user = User::create([
             'name' => $request->name,
             'first_name' => $nameParts[0] ?? null,
@@ -71,11 +75,11 @@ class RegisteredUserController extends Controller
             'phone' => $request->phone,
         ]);
 
-        // Optional face enrollment (never blocks a successful registration).
-        if ($request->filled('face_descriptor') && $request->boolean('face_consent')) {
+        // Optional face enrollment never prevents normal account registration.
+        if ($shouldEnrollFace) {
             FaceProfile::create([
                 'user_id' => $user->id,
-                'encrypted_descriptor' => array_map('floatval', $request->input('face_descriptor')),
+                'encrypted_descriptor' => array_map('floatval', $faceDescriptor),
                 'is_active' => true,
             ]);
 

@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Http;
+use App\Exceptions\AiGenerationException;
 use RuntimeException;
 
 /**
@@ -15,7 +15,7 @@ use RuntimeException;
 class LlmService
 {
     public function __construct(
-        private OllamaService $ollama,
+        private \App\Services\AI\LlmProviderRouter $router,
     ) {
     }
 
@@ -28,10 +28,22 @@ class LlmService
     {
         $prompt = self::buildPrompt($question, $knowledge, $liveData);
 
-        return match ($this->provider()) {
-            'cloudflare' => $this->askCloudflare($prompt),
-            default => $this->ollama->complete($prompt),
-        };
+        return $this->router->resolve()->complete($prompt);
+    }
+
+    /**
+     * Generate a general-purpose response for the internal Python AI gateway.
+     * This bypasses the existing NEMChow food-specific prompt.
+     */
+    public function generateGeneral(string $prompt): string
+    {
+        $prompt = trim($prompt);
+
+        if ($prompt === "" || mb_strlen($prompt) > 12000) {
+            throw new AiGenerationException('invalid_request');
+        }
+
+        return $this->router->resolve()->complete($prompt);
     }
 
     /**
@@ -47,11 +59,11 @@ class LlmService
      */
     public function isAvailable(): bool
     {
-        if ($this->provider() === 'cloudflare') {
-            return $this->cloudflareAccountId() !== '' && $this->cloudflareToken() !== '';
+        try {
+            return $this->router->resolve()->isAvailable();
+        } catch (\Throwable $exception) {
+            return false;
         }
-
-        return $this->ollama->isAvailable();
     }
 
     /**
@@ -93,65 +105,4 @@ ANSWER:
 PROMPT;
     }
 
-    private function askCloudflare(string $prompt): string
-    {
-        $accountId = $this->cloudflareAccountId();
-        $token = $this->cloudflareToken();
-
-        if ($accountId === '' || $token === '') {
-            throw new RuntimeException(
-                'Cloudflare Workers AI is not configured (set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN).'
-            );
-        }
-
-        $model = (string) config('services.cloudflare.llm_model', '@cf/qwen/qwen3.8-27b');
-
-        $timeout = max(1, min(
-            (int) config('services.ai.request_timeout', 30),
-            (int) config('services.ai.chat_timeout', 15)
-        ));
-
-        $response = Http::connectTimeout(min(3, $timeout))
-            ->timeout($timeout)
-            ->withToken($token)
-            ->acceptJson()
-            ->post(
-                "https://api.cloudflare.com/client/v4/accounts/{$accountId}/ai/run/{$model}",
-                [
-                    'messages' => [
-                        ['role' => 'user', 'content' => $prompt],
-                    ],
-                ]
-            );
-
-        if ($response->failed()) {
-            throw new RuntimeException(
-                'Cloudflare Workers AI error: HTTP ' . $response->status() . ' ' . $response->body()
-            );
-        }
-
-        // Workers AI returns {"result":{"response":"..."}} for text generation.
-        // The OpenAI-compatible shape is accepted too, as a safeguard.
-        $answer = trim((string) (
-            $response->json('result.response')
-            ?? $response->json('result.choices.0.message.content')
-            ?? ''
-        ));
-
-        if ($answer === '') {
-            throw new RuntimeException('Cloudflare Workers AI returned an empty response.');
-        }
-
-        return $answer;
-    }
-
-    private function cloudflareAccountId(): string
-    {
-        return trim((string) config('services.cloudflare.account_id'));
-    }
-
-    private function cloudflareToken(): string
-    {
-        return trim((string) config('services.cloudflare.api_token'));
-    }
 }

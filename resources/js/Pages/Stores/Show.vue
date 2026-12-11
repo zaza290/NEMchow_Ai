@@ -98,12 +98,32 @@
                     <div class="text-[clamp(1rem,2vw,1.25rem)] font-black text-blue-600 dark:text-blue-400">₱{{ parseFloat(item.price).toFixed(2) }}</div>
 
                     <!-- Actions - Optimized for Touch -->
-                    <div v-if="isPurchasable(item)" class="flex items-center gap-2 p-1 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-700 shrink-0">
-                      <button @click="decreaseQty(item)" class="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-lg md:rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-black active:scale-90 disabled:opacity-30" :disabled="getQty(item.id) === 0">
-                        −
+                    <button
+                      v-if="isPurchasable(item) && getQty(item.id) === 0"
+                      @click="increaseQty(item)"
+                      class="px-3 py-2 md:px-4 md:py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs md:text-sm font-black shadow-sm active:scale-95 transition-all whitespace-nowrap"
+                    >
+                      + Add to Cart
+                    </button>
+
+                    <div
+                      v-else-if="isPurchasable(item)"
+                      class="flex items-center gap-2 p-1 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-700 shrink-0"
+                    >
+                      <button
+                        @click="decreaseQty(item)"
+                        class="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-lg md:rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-black active:scale-90"
+                      >
+                        -
                       </button>
-                      <span class="w-4 md:w-6 text-center text-xs md:text-sm font-black text-slate-900 dark:text-white">{{ getQty(item.id) }}</span>
-                      <button @click="increaseQty(item)" class="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-lg md:rounded-xl bg-blue-600 text-white font-black active:scale-90" :disabled="getQty(item.id) >= item.current_stock">
+                      <span class="w-4 md:w-6 text-center text-xs md:text-sm font-black text-slate-900 dark:text-white">
+                        {{ getQty(item.id) }}
+                      </span>
+                      <button
+                        @click="increaseQty(item)"
+                        class="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-lg md:rounded-xl bg-blue-600 text-white font-black active:scale-90 disabled:opacity-30"
+                        :disabled="getQty(item.id) >= item.current_stock"
+                      >
                         +
                       </button>
                     </div>
@@ -215,6 +235,12 @@
 
                     <!-- Payment & Delivery Form -->
                     <div class="space-y-6 pt-4">
+                      <p
+                        v-if="!page.props.paymentAvailability?.online_enabled"
+                        class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200"
+                      >
+                        GCash and Maya online payments are temporarily unavailable. {{ page.props.paymentAvailability?.cod_enabled ? 'Cash on Delivery is available below.' : 'Please check checkout for currently available payment methods.' }}
+                      </p>
                       <div class="space-y-3">
                         <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.25em] ml-4">Delivery Address</label>
                         <input v-model="form.delivery_address" type="text" placeholder="e.g. Room 101, Building A" class="w-full px-6 py-4 bg-slate-50 dark:bg-slate-900 border-none rounded-[2rem] text-sm font-black text-slate-700 dark:text-white focus:ring-4 focus:ring-blue-500/10 transition-all placeholder:text-slate-300 dark:placeholder:text-slate-700" />
