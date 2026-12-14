@@ -237,42 +237,78 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
 
     // TEMPORARY: Read-only preview of non-vendor face reset.
+
+    // TEMPORARY: Read-only face reset and encryption preview.
     Route::get('/face-reset-preview', function () {
         $vendorRoles = ['vendor', 'vendor_admin'];
-
         $profiles = \App\Models\FaceProfile::with('user')->get();
-        $users = \App\Models\User::all();
 
-        $vendorProfiles = $profiles->filter(
-            fn ($profile) => $profile->user
-                && in_array($profile->user->role, $vendorRoles, true)
-        );
+        $roleCounts = [];
+        $roleDecryption = [];
+        $orphanProfiles = 0;
+        $vendorProfiles = 0;
+        $nonVendorProfiles = 0;
 
-        $nonVendorProfiles = $profiles->filter(
-            fn ($profile) => ! $profile->user
-                || ! in_array($profile->user->role, $vendorRoles, true)
-        );
+        foreach ($profiles as $profile) {
+            if (! $profile->user) {
+                $orphanProfiles++;
+                $role = 'orphan';
+            } else {
+                $role = $profile->user->role ?: 'unknown';
+            }
 
-        $vendorUsers = $users->filter(
-            fn ($user) => in_array($user->role, $vendorRoles, true)
-        );
+            $isVendor = in_array($role, $vendorRoles, true);
 
-        $nonVendorVerifiedUsers = $users->filter(
-            fn ($user) => ! in_array($user->role, $vendorRoles, true)
-                && $user->face_verified
-        );
+            if ($isVendor) {
+                $vendorProfiles++;
+            } else {
+                $nonVendorProfiles++;
+            }
+
+            $roleCounts[$role] = ($roleCounts[$role] ?? 0) + 1;
+
+            if (! isset($roleDecryption[$role])) {
+                $roleDecryption[$role] = [
+                    'profiles' => 0,
+                    'decrypted' => 0,
+                    'failed' => 0,
+                ];
+            }
+
+            $roleDecryption[$role]['profiles']++;
+
+            try {
+                $descriptor = $profile->encrypted_descriptor;
+
+                if (
+                    is_array($descriptor)
+                    && \App\Services\FaceMatcher::isValidDescriptor(
+                        $descriptor,
+                        (int) config('face.descriptor_length', 128)
+                    )
+                ) {
+                    $roleDecryption[$role]['decrypted']++;
+                } else {
+                    $roleDecryption[$role]['failed']++;
+                }
+            } catch (\Illuminate\Contracts\Encryption\DecryptException $exception) {
+                $roleDecryption[$role]['failed']++;
+            }
+        }
 
         return response()->json([
-            'diagnostic' => 'Face reset preview - READ ONLY',
+            'diagnostic' => 'Face reset and encryption preview - READ ONLY',
             'total_profiles' => $profiles->count(),
-            'vendor_profiles_to_preserve' => $vendorProfiles->count(),
-            'non_vendor_profiles_proposed_for_deletion' => $nonVendorProfiles->count(),
-            'vendor_users' => $vendorUsers->count(),
-            'non_vendor_users_with_face_verified' => $nonVendorVerifiedUsers->count(),
+            'profiles_by_role' => $roleCounts,
+            'decryption_by_role' => $roleDecryption,
+            'orphan_profiles' => $orphanProfiles,
+            'vendor_profiles_to_preserve' => $vendorProfiles,
+            'non_vendor_profiles_proposed_for_deletion' => $nonVendorProfiles,
             'vendor_profiles_will_be_deleted' => 0,
             'database_modified' => false,
         ]);
     })->name('face.reset-preview');
+
 
 
     // Store Management (approve / suspend / create stores).
