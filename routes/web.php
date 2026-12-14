@@ -301,6 +301,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         ksort($dateGroups);
 
         return response()->json([
+            'current_app_key_fingerprint' => substr(hash('sha256', (string) config('app.key')), 0, 16),
             'diagnostic' => 'Face encryption by enrollment date - READ ONLY',
             'total_profiles' => $profiles->count(),
             'profiles_by_enrollment_date' => $dateGroups,
