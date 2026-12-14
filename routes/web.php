@@ -235,6 +235,46 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         ]);
     })->name('face.diagnostic');
 
+
+    // TEMPORARY: Read-only preview of non-vendor face reset.
+    Route::get('/face-reset-preview', function () {
+        $vendorRoles = ['vendor', 'vendor_admin'];
+
+        $profiles = \App\Models\FaceProfile::with('user')->get();
+        $users = \App\Models\User::all();
+
+        $vendorProfiles = $profiles->filter(
+            fn ($profile) => $profile->user
+                && in_array($profile->user->role, $vendorRoles, true)
+        );
+
+        $nonVendorProfiles = $profiles->filter(
+            fn ($profile) => ! $profile->user
+                || ! in_array($profile->user->role, $vendorRoles, true)
+        );
+
+        $vendorUsers = $users->filter(
+            fn ($user) => in_array($user->role, $vendorRoles, true)
+        );
+
+        $nonVendorVerifiedUsers = $users->filter(
+            fn ($user) => ! in_array($user->role, $vendorRoles, true)
+                && $user->face_verified
+        );
+
+        return response()->json([
+            'diagnostic' => 'Face reset preview - READ ONLY',
+            'total_profiles' => $profiles->count(),
+            'vendor_profiles_to_preserve' => $vendorProfiles->count(),
+            'non_vendor_profiles_proposed_for_deletion' => $nonVendorProfiles->count(),
+            'vendor_users' => $vendorUsers->count(),
+            'non_vendor_users_with_face_verified' => $nonVendorVerifiedUsers->count(),
+            'vendor_profiles_will_be_deleted' => 0,
+            'database_modified' => false,
+        ]);
+    })->name('face.reset-preview');
+
+
     // Store Management (approve / suspend / create stores).
     Route::resource('stores', Admin\StoreController::class);
 
