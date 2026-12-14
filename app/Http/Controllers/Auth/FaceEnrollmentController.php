@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\FaceProfile;
 use App\Services\FaceMatcher;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -47,19 +48,55 @@ class FaceEnrollmentController extends Controller
             ]);
         }
 
-        FaceProfile::updateOrCreate(
-            ['user_id' => $request->user()->id],
-            [
-                'encrypted_descriptor' => array_map('floatval', $data['descriptor']),
+        $user = $request->user();
+        $now = now();
+
+        // Use Laravel's encrypted:array cast to generate compatible ciphertext.
+        // This avoids decrypting an existing profile with an old APP_KEY.
+        $temporaryProfile = new FaceProfile();
+        $temporaryProfile->encrypted_descriptor = array_map(
+            'floatval',
+            $data['descriptor']
+        );
+
+        $encryptedDescriptor = $temporaryProfile->getAttributes()['encrypted_descriptor'];
+
+        DB::transaction(function () use ($user, $now, $encryptedDescriptor) {
+            $values = [
+                'encrypted_descriptor' => $encryptedDescriptor,
                 'is_active' => true,
                 'failed_attempts' => 0,
                 'last_verified_at' => null,
-            ]
+                'updated_at' => $now,
+            ];
+
+            $exists = DB::table('face_profiles')
+                ->where('user_id', $user->id)
+                ->exists();
+
+            if ($exists) {
+                // Query Builder bypasses the encrypted Eloquent cast.
+                // This replaces old ciphertext without decrypting it.
+                DB::table('face_profiles')
+                    ->where('user_id', $user->id)
+                    ->update($values);
+            } else {
+                DB::table('face_profiles')->insert(array_merge(
+                    $values,
+                    [
+                        'user_id' => $user->id,
+                        'created_at' => $now,
+                    ]
+                ));
+            }
+
+            $user->update(['face_verified' => true]);
+        });
+
+        return back()->with(
+            'success',
+            'Face verification enabled for your account.'
         );
-
-        $request->user()->update(['face_verified' => true]);
-
-        return back()->with('success', 'Face verification enabled for your account.');
     }
 
     public function destroy(Request $request)

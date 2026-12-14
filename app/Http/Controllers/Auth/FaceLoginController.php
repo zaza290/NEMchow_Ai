@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\FaceMatcher;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -61,7 +62,15 @@ class FaceLoginController extends Controller
             ]);
         }
 
-        $stored = $profile->encrypted_descriptor;
+        try {
+            $stored = $profile->encrypted_descriptor;
+        } catch (DecryptException $exception) {
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'face' => 'Your saved face profile is no longer compatible. Please use your email and password, then enroll your face again.',
+            ]);
+        }
 
         if (
             ! is_array($stored)
