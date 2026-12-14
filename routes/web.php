@@ -238,73 +238,73 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     // TEMPORARY: Read-only preview of non-vendor face reset.
 
-    // TEMPORARY: Read-only face reset and encryption preview.
+    // TEMPORARY: Read-only face encryption diagnostic grouped by enrollment date.
     Route::get('/face-reset-preview', function () {
-        $vendorRoles = ['vendor', 'vendor_admin'];
         $profiles = \App\Models\FaceProfile::with('user')->get();
 
-        $roleCounts = [];
-        $roleDecryption = [];
+        $dateGroups = [];
         $orphanProfiles = 0;
-        $vendorProfiles = 0;
-        $nonVendorProfiles = 0;
 
         foreach ($profiles as $profile) {
+            $date = $profile->created_at
+                ? $profile->created_at->format('Y-m-d')
+                : 'unknown';
+
+            if (! isset($dateGroups[$date])) {
+                $dateGroups[$date] = [
+                    'profiles' => 0,
+                    'decrypted' => 0,
+                    'failed' => 0,
+                    'by_role' => [],
+                ];
+            }
+
+            $role = $profile->user?->role ?: 'orphan';
+
             if (! $profile->user) {
                 $orphanProfiles++;
-                $role = 'orphan';
-            } else {
-                $role = $profile->user->role ?: 'unknown';
             }
 
-            $isVendor = in_array($role, $vendorRoles, true);
-
-            if ($isVendor) {
-                $vendorProfiles++;
-            } else {
-                $nonVendorProfiles++;
-            }
-
-            $roleCounts[$role] = ($roleCounts[$role] ?? 0) + 1;
-
-            if (! isset($roleDecryption[$role])) {
-                $roleDecryption[$role] = [
+            if (! isset($dateGroups[$date]['by_role'][$role])) {
+                $dateGroups[$date]['by_role'][$role] = [
                     'profiles' => 0,
                     'decrypted' => 0,
                     'failed' => 0,
                 ];
             }
 
-            $roleDecryption[$role]['profiles']++;
+            $dateGroups[$date]['profiles']++;
+            $dateGroups[$date]['by_role'][$role]['profiles']++;
 
             try {
                 $descriptor = $profile->encrypted_descriptor;
 
-                if (
-                    is_array($descriptor)
+                $valid = is_array($descriptor)
                     && \App\Services\FaceMatcher::isValidDescriptor(
                         $descriptor,
                         (int) config('face.descriptor_length', 128)
-                    )
-                ) {
-                    $roleDecryption[$role]['decrypted']++;
+                    );
+
+                if ($valid) {
+                    $dateGroups[$date]['decrypted']++;
+                    $dateGroups[$date]['by_role'][$role]['decrypted']++;
                 } else {
-                    $roleDecryption[$role]['failed']++;
+                    $dateGroups[$date]['failed']++;
+                    $dateGroups[$date]['by_role'][$role]['failed']++;
                 }
             } catch (\Illuminate\Contracts\Encryption\DecryptException $exception) {
-                $roleDecryption[$role]['failed']++;
+                $dateGroups[$date]['failed']++;
+                $dateGroups[$date]['by_role'][$role]['failed']++;
             }
         }
 
+        ksort($dateGroups);
+
         return response()->json([
-            'diagnostic' => 'Face reset and encryption preview - READ ONLY',
+            'diagnostic' => 'Face encryption by enrollment date - READ ONLY',
             'total_profiles' => $profiles->count(),
-            'profiles_by_role' => $roleCounts,
-            'decryption_by_role' => $roleDecryption,
+            'profiles_by_enrollment_date' => $dateGroups,
             'orphan_profiles' => $orphanProfiles,
-            'vendor_profiles_to_preserve' => $vendorProfiles,
-            'non_vendor_profiles_proposed_for_deletion' => $nonVendorProfiles,
-            'vendor_profiles_will_be_deleted' => 0,
             'database_modified' => false,
         ]);
     })->name('face.reset-preview');
