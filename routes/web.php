@@ -180,6 +180,60 @@ Route::get('/admin/login', function () {
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
+    // TEMPORARY: Admin-only face profile diagnostic. Remove after Render check.
+    Route::get('/face-diagnostic', function () {
+        $profiles = \App\Models\FaceProfile::with('user')->get();
+        $length = (int) config('face.descriptor_length', 128);
+
+        $active = 0;
+        $eligible = 0;
+        $decrypted = 0;
+        $invalid = 0;
+        $decryptFailures = 0;
+
+        foreach ($profiles as $profile) {
+            if ($profile->is_active) {
+                $active++;
+            }
+
+            if (
+                $profile->is_active
+                && $profile->user
+                && $profile->user->is_active
+                && $profile->user->face_verified
+            ) {
+                $eligible++;
+            }
+
+            try {
+                $descriptor = $profile->encrypted_descriptor;
+
+                if (
+                    is_array($descriptor)
+                    && \App\Services\FaceMatcher::isValidDescriptor($descriptor, $length)
+                ) {
+                    $decrypted++;
+                } else {
+                    $invalid++;
+                }
+            } catch (\Illuminate\Contracts\Encryption\DecryptException $exception) {
+                $decryptFailures++;
+            }
+        }
+
+        return response()->json([
+            'diagnostic' => 'Face profile diagnostic (read-only)',
+            'descriptor_length' => $length,
+            'threshold' => config('face.match_threshold'),
+            'face_enabled' => (bool) config('face.enabled'),
+            'total_profiles' => $profiles->count(),
+            'active_profiles' => $active,
+            'eligible_profiles' => $eligible,
+            'successfully_decrypted' => $decrypted,
+            'invalid_descriptors' => $invalid,
+            'decryption_failures' => $decryptFailures,
+        ]);
+    })->name('face.diagnostic');
 
     // Store Management (approve / suspend / create stores).
     Route::resource('stores', Admin\StoreController::class);
