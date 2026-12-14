@@ -24,7 +24,6 @@ class FaceAuthenticationTest extends TestCase
             'face_verified' => false,
         ]);
 
-        // Simulate ciphertext created using an unavailable old key.
         DB::table('face_profiles')->insert([
             'user_id' => $user->id,
             'encrypted_descriptor' => 'invalid-old-ciphertext',
@@ -60,7 +59,7 @@ class FaceAuthenticationTest extends TestCase
         );
     }
 
-    public function test_face_login_handles_an_invalid_encrypted_descriptor_gracefully(): void
+    public function test_face_login_skips_an_invalid_encrypted_descriptor_gracefully(): void
     {
         $user = User::factory()->create([
             'face_verified' => true,
@@ -76,13 +75,101 @@ class FaceAuthenticationTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $response = $this->post('/face-login', [
-            'email' => $user->email,
+        $this->post('/face-login/identify', [
             'descriptor' => $this->descriptor(),
+        ])->assertSessionHasErrors('face');
+
+        $this->assertGuest();
+    }
+
+    public function test_face_login_requires_confirmation_before_authenticating_a_unique_match(): void
+    {
+        $user = User::factory()->create([
+            'face_verified' => true,
+            'is_active' => true,
         ]);
 
-        $response->assertSessionHasErrors('face');
+        FaceProfile::create([
+            'user_id' => $user->id,
+            'encrypted_descriptor' => $this->descriptor(),
+            'is_active' => true,
+            'failed_attempts' => 0,
+        ]);
+
+        $this->post('/face-login/identify', [
+            'descriptor' => $this->descriptor(),
+        ])->assertRedirect(route('face.login.confirm'));
+
         $this->assertGuest();
+
+        $this->get('/face-login/confirm')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Auth/FaceLogin')
+                ->where('candidate.name', $user->full_name)
+            );
+
+        $this->assertGuest();
+
+        $this->post('/face-login/confirm')
+            ->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_face_login_rejects_multiple_matching_accounts(): void
+    {
+        $firstUser = User::factory()->create([
+            'face_verified' => true,
+            'is_active' => true,
+        ]);
+
+        $secondUser = User::factory()->create([
+            'face_verified' => true,
+            'is_active' => true,
+        ]);
+
+        foreach ([$firstUser, $secondUser] as $user) {
+            FaceProfile::create([
+                'user_id' => $user->id,
+                'encrypted_descriptor' => $this->descriptor(),
+                'is_active' => true,
+                'failed_attempts' => 0,
+            ]);
+        }
+
+        $this->post('/face-login/identify', [
+            'descriptor' => $this->descriptor(),
+        ])->assertSessionHasErrors('face');
+
+        $this->assertGuest();
+    }
+
+    public function test_face_login_cancel_clears_the_pending_match(): void
+    {
+        $user = User::factory()->create([
+            'face_verified' => true,
+            'is_active' => true,
+        ]);
+
+        FaceProfile::create([
+            'user_id' => $user->id,
+            'encrypted_descriptor' => $this->descriptor(),
+            'is_active' => true,
+            'failed_attempts' => 0,
+        ]);
+
+        $this->post('/face-login/identify', [
+            'descriptor' => $this->descriptor(),
+        ])->assertRedirect(route('face.login.confirm'));
+
+        $this->post('/face-login/cancel')
+            ->assertRedirect(route('face.login'));
+
+        $this->assertGuest();
+
+        $this->get('/face-login/confirm')
+            ->assertRedirect(route('face.login'));
     }
 
     public function test_new_face_descriptor_can_be_decrypted_by_the_model_cast(): void

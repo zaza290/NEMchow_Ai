@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="auth-root relative flex min-h-screen items-center justify-center overflow-hidden p-6">
     <div class="absolute inset-0 z-0">
       <img
@@ -15,13 +15,16 @@
           <div class="mb-5 inline-flex h-20 w-20 -rotate-3 items-center justify-center rounded-[2rem] bg-nc-accent transition-transform duration-500 hover:rotate-6">
             <i class="bi text-4xl align-middle text-white" :class="icons.auth.smile"></i>
           </div>
-          <h2 class="mb-2 text-3xl font-black tracking-tighter text-slate-900 dark:text-white">Face Sign In</h2>
+
+          <h2 class="mb-2 text-3xl font-black tracking-tighter text-slate-900 dark:text-white">
+            {{ candidate ? 'Confirm Your Account' : 'Face Sign In' }}
+          </h2>
+
           <p class="text-[11px] font-black uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
-            Look at the camera to continue
+            {{ candidate ? 'Please verify the matched account' : 'Look at the camera to continue' }}
           </p>
         </div>
 
-        <!-- Server / validation feedback -->
         <div
           v-if="serverMessage"
           class="mb-6 rounded-xl border border-rose-200 bg-rose-50 py-3 text-center text-xs font-bold text-rose-500"
@@ -29,22 +32,47 @@
           {{ serverMessage }}
         </div>
 
-        <div class="space-y-6">
-          <div class="space-y-2">
-            <label for="email" class="ml-4 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">
-              NEMSU Email
-            </label>
-            <input
-              id="email"
-              v-model="form.email"
-              type="email"
-              placeholder="name@nemsu.edu.ph"
-              class="w-full rounded-xl border-none bg-slate-50 px-6 py-4 text-sm font-bold text-slate-700 transition-all focus:ring-4 focus:ring-blue-500/10 dark:bg-slate-900/50 dark:text-white"
-              :class="{ 'ring-2 ring-rose-500/50': form.errors.email }"
-            />
-            <span v-if="form.errors.email" class="ml-4 text-[10px] font-bold text-rose-500">{{ form.errors.email }}</span>
+        <!-- Account confirmation -->
+        <div v-if="candidate" class="space-y-6">
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center dark:border-slate-700 dark:bg-slate-900/50">
+            <div class="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-nc-accent/10">
+              <i class="bi text-4xl text-nc-accent" :class="icons.auth.smile"></i>
+            </div>
+
+            <p class="mb-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
+              Matched account
+            </p>
+
+            <h3 class="text-xl font-black text-slate-900 dark:text-white">
+              {{ candidate.name }}
+            </h3>
+
+            <p class="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Is this your account? Confirm only if you recognize the name shown above.
+            </p>
           </div>
 
+          <button
+            type="button"
+            :disabled="confirmForm.processing"
+            class="w-full rounded-xl bg-nc-accent px-6 py-4 text-xs font-black uppercase tracking-widest text-white transition-colors hover:bg-nc-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+            @click="confirmAccount"
+          >
+            {{ confirmForm.processing ? 'Signing in...' : 'Yes, this is my account' }}
+          </button>
+
+          <button
+            type="button"
+            :disabled="cancelForm.processing || confirmForm.processing"
+            class="w-full rounded-xl border border-slate-300 px-6 py-4 text-xs font-black uppercase tracking-widest text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
+            @click="cancelMatch"
+          >
+            Not me
+          </button>
+        </div>
+
+        <!-- Face scanning -->
+        <div v-else class="space-y-6">
           <FaceCapture
             ref="captureRef"
             :script-url="scriptUrl"
@@ -55,8 +83,8 @@
             @captured="onCaptured"
           />
 
-          <p v-if="form.processing" class="text-center text-[10px] font-black uppercase tracking-widest text-slate-400">
-            Verifying your face…
+          <p v-if="identifyForm.processing" class="text-center text-[10px] font-black uppercase tracking-widest text-slate-400">
+            Identifying your account...
           </p>
         </div>
 
@@ -71,7 +99,10 @@
 
         <p class="text-center text-sm font-bold text-slate-500 dark:text-slate-400">
           Prefer your password?
-          <Link :href="route('login')" class="font-black text-nc-accent-text hover:text-nc-accent-hover hover:underline">
+          <Link
+            :href="route('login')"
+            class="font-black text-nc-accent-text hover:text-nc-accent-hover hover:underline"
+          >
             Sign in normally
           </Link>
         </p>
@@ -91,39 +122,44 @@ import { Link, useForm, usePage } from '@inertiajs/vue3'
 import FaceCapture from '@/Components/FaceCapture.vue'
 import { icons } from '@/config/icons'
 
-defineProps({
+const props = defineProps({
   threshold: { type: Number, default: 0.5 },
   descriptorLength: { type: Number, default: 128 },
   scriptUrl: { type: String, required: true },
   modelsUrl: { type: String, required: true },
+  candidate: { type: Object, default: null },
 })
 
 const page = usePage()
 const captureRef = ref(null)
 
-const form = useForm({
-  email: '',
+const identifyForm = useForm({
   descriptor: null,
 })
 
+const confirmForm = useForm({})
+const cancelForm = useForm({})
+
 const serverMessage = computed(() => {
   const errors = page.props.errors || {}
-  return errors.face || errors.email || ''
+  return errors.face || ''
 })
 
 const onCaptured = (descriptor) => {
-  if (!form.email) {
-    captureRef.value?.reset()
-    form.setError('email', 'Enter your e-mail address before scanning your face.')
-    return
-  }
+  identifyForm.clearErrors()
+  identifyForm.descriptor = descriptor
 
-  form.clearErrors()
-  form.descriptor = descriptor
-
-  form.post(route('face.login'), {
+  identifyForm.post(route('face.login.identify'), {
     onError: () => captureRef.value?.reset(),
   })
+}
+
+const confirmAccount = () => {
+  confirmForm.post(route('face.login.confirm.submit'))
+}
+
+const cancelMatch = () => {
+  cancelForm.post(route('face.login.cancel'))
 }
 </script>
 
@@ -149,6 +185,7 @@ const onCaptured = (descriptor) => {
 .custom-scrollbar::-webkit-scrollbar {
   width: 4px;
 }
+
 .custom-scrollbar::-webkit-scrollbar-thumb {
   @apply rounded-full bg-slate-200 dark:bg-slate-700;
 }

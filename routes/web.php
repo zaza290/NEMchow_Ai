@@ -95,7 +95,19 @@ Route::middleware(['auth', 'vendor'])->prefix('vendor')->name('vendor.')->group(
 // ---------------------------------------------------------------------------
 Route::middleware('guest')->group(function () {
     Route::get('/face-login', [FaceLoginController::class, 'create'])->name('face.login');
-    Route::post('/face-login', [FaceLoginController::class, 'store'])->middleware('throttle:face-login');
+
+    Route::post('/face-login/identify', [FaceLoginController::class, 'identify'])
+        ->middleware('throttle:face-login')
+        ->name('face.login.identify');
+
+    Route::get('/face-login/confirm', [FaceLoginController::class, 'confirmPage'])
+        ->name('face.login.confirm');
+
+    Route::post('/face-login/confirm', [FaceLoginController::class, 'confirm'])
+        ->name('face.login.confirm.submit');
+
+    Route::post('/face-login/cancel', [FaceLoginController::class, 'cancel'])
+        ->name('face.login.cancel');
 });
 
 Route::middleware('auth')->group(function () {
