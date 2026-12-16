@@ -23,7 +23,7 @@ Route::get('/', fn() => Inertia::render('Welcome'))->name('home');
 require __DIR__.'/auth.php';
 
 // Unified Dashboard route: sends each role to its own home.
-Route::middleware(['auth', 'customer.verified'])->get('/dashboard', function () {
+Route::middleware('auth')->get('/dashboard', function () {
     $user = auth()->user();
 
     if ($user->isVendorAccount()) {
@@ -119,7 +119,7 @@ Route::middleware('auth')->group(function () {
 // ---------------------------------------------------------------------------
 // Customer Routes
 // ---------------------------------------------------------------------------
-Route::middleware(['auth', 'customer.verified'])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::get('/customer/notifications', [CustomerNotificationController::class, 'index'])->name('customer.notifications.index');
     Route::patch('/customer/notifications/{notification}/read', [CustomerNotificationController::class, 'markAsRead'])->name('customer.notifications.read');
     Route::patch('/customer/notifications/read-all', [CustomerNotificationController::class, 'markAllAsRead'])->name('customer.notifications.read-all');

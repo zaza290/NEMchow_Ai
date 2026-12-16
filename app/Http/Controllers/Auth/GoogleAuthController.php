@@ -59,7 +59,7 @@ class GoogleAuthController extends Controller
                     'avatar' => $googleUser->avatar,
                 ];
 
-                if ($googleEmailVerified && ! $user->hasVerifiedEmail()) {
+                if ($googleEmailVerified) {
                     $updates['email_verified_at'] = now();
                 }
 
@@ -88,11 +88,6 @@ class GoogleAuthController extends Controller
             Auth::login($user);
 
             request()->session()->regenerate();
-
-            if ($user->isCustomer() && ! $user->hasVerifiedEmail()) {
-                return redirect()->route('verification.notice')
-                    ->with('status', 'Please verify your email address to continue.');
-            }
 
             if ($user->isVendorAccount()) {
                 return redirect()->route('vendor.dashboard');

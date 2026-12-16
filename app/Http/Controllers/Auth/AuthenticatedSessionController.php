@@ -40,11 +40,6 @@ class AuthenticatedSessionController extends Controller
 
         $user = Auth::user();
 
-        if ($user->isCustomer() && ! $user->hasVerifiedEmail()) {
-            return redirect()->route('verification.notice')
-                ->with('status', 'Please verify your email address to continue.');
-        }
-
         if ($user->isVendorAccount()) {
             return redirect()->route('vendor.dashboard');
         }

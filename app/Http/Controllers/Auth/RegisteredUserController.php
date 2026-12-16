@@ -37,7 +37,7 @@ class RegisteredUserController extends Controller
             'middle_name' => ['nullable', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'email' => [
-                'required', 'string', 'lowercase', 'email', 'max:255',
+                'required', 'string', 'lowercase', 'email:rfc,dns', 'max:255',
                 'unique:'.User::class,
             ],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
@@ -107,7 +107,6 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect()->route('verification.notice')
-            ->with('success', 'Account created. Please verify your email address to continue.');
+        return redirect()->route('dashboard');
     }
 }
