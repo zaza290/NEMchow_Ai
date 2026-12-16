@@ -88,11 +88,11 @@
                 <td class="px-10 py-8">
                   <div class="flex items-center gap-4">
                     <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-sm font-black text-slate-400">
-                      {{ (order.user?.name || 'G').charAt(0) }}
+                      {{ (order.user?.name || order.customer_name || 'G').charAt(0) }}
                     </div>
                     <div class="flex flex-col">
-                      <span class="text-sm font-black text-slate-900 dark:text-white group-hover:text-blue-600 transition-colors">{{ order.user?.name || 'Walk-in Customer' }}</span>
-                      <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">{{ order.user?.role || 'Guest' }}</span>
+                      <span class="text-sm font-black text-slate-900 dark:text-white group-hover:text-blue-600 transition-colors">{{ order.user?.name || order.customer_name || 'Walk-in Customer' }}</span>
+                      <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">{{ order.user?.role || (order.customer_name ? 'Walk-in Customer' : 'Guest') }}</span>
                     </div>
                   </div>
                 </td>
@@ -112,7 +112,7 @@
                 </td>
                 <td class="px-10 py-8">
                   <div class="flex flex-col gap-1">
-                    <span class="text-lg font-black text-slate-900 dark:text-white tracking-tighter">₱{{ parseFloat(order.total_amount).toFixed(2) }}</span>
+                    <span class="text-lg font-black text-slate-900 dark:text-white tracking-tighter">&#8369;{{ parseFloat(order.total_amount).toFixed(2) }}</span>
                     <span :class="['text-[9px] font-black uppercase tracking-widest', order.payment_status === 'paid' ? 'text-emerald-500' : 'text-amber-500']">
                       {{ order.payment_status === 'paid' ? 'Verified Paid' : 'Payment Pending' }}
                     </span>
@@ -248,6 +248,7 @@ const filteredOrders = computed(() => {
     data = data.filter(o =>
       o.order_number?.toLowerCase().includes(q) ||
       o.user?.name?.toLowerCase().includes(q) ||
+      o.customer_name?.toLowerCase().includes(q) ||
       o.store?.name?.toLowerCase().includes(q)
     )
   }

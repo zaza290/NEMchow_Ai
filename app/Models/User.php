@@ -1,16 +1,19 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
-    use Notifiable, HasFactory;
+    use Notifiable, HasFactory, \Illuminate\Auth\MustVerifyEmail;
 
     protected $fillable = [
-        'name', 'first_name', 'last_name', 'preferred_language', 'email', 'password', 'role', 'store_id',
+        'name', 'first_name', 'middle_name', 'last_name', 'preferred_language',
+        'email', 'password', 'role', 'store_id',
         'student_id', 'department', 'phone', 'status',
         'is_active', 'face_verified',
         'google_id', 'avatar'
@@ -37,9 +40,16 @@ class User extends Authenticatable
 
     public function getFullNameAttribute(): string
     {
-        $first = trim((string) ($this->first_name ?: ''));
-        $last = trim((string) ($this->last_name ?: ''));
-        $combined = trim($first.' '.$last);
+        $parts = [
+            $this->first_name,
+            $this->middle_name,
+            $this->last_name,
+        ];
+
+        $combined = trim(implode(' ', array_filter(
+            array_map(fn ($part) => trim((string) $part), $parts),
+            fn ($part) => $part !== ''
+        )));
 
         if ($combined !== '') {
             return $combined;
@@ -50,24 +60,15 @@ class User extends Authenticatable
 
     public function isAdmin() { return $this->role === 'admin'; }
 
-    /**
-     * Store operators. Both the legacy `vendor_admin` role and the newer
-     * `vendor` role (created by VendorSeeder) can use the vendor dashboard.
-     */
     public function isVendor() { return in_array($this->role, ['vendor', 'vendor_admin'], true); }
     public function isVendorAccount() { return $this->isVendor(); }
     public function isUser() { return $this->role === 'user'; }
 
-    /** Current and legacy customer roles that can own customer orders. */
     public function isCustomer(): bool
     {
         return in_array($this->role, ['user', 'student', 'faculty', 'customer'], true);
     }
 
-    /**
-     * The store this vendor operates, resolved from either side of the
-     * user <-> store relationship.
-     */
     public function vendorStore(): ?Store
     {
         return $this->store ?: $this->ownedStore()->first();

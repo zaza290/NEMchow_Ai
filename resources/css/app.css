@@ -562,3 +562,74 @@
         color: #E5EDF9;
     }
 }
+
+/* LOGIN PAGE: MOBILE DARK MODE OVERRIDES */
+@media (max-width: 767px) {
+  html.dark .auth-root.auth-login-root {
+    background: #081426 !important;
+    color: #E5EDF9;
+  }
+
+  html.dark .auth-root.auth-login-root .auth-backdrop-wash {
+    background: rgba(3, 10, 24, 0.72) !important;
+  }
+
+  html.dark .auth-root.auth-login-root .auth-card-wrap > div {
+    background: #101F35 !important;
+    border: 1px solid #33445E !important;
+    color: #E5EDF9 !important;
+  }
+
+  html.dark .auth-root.auth-login-root input:not([type="checkbox"]):not([type="radio"]) {
+    background: #0B1729 !important;
+    color: #F8FAFC !important;
+    border: 1px solid #3A4B63 !important;
+  }
+
+  html.dark .auth-root.auth-login-root input::placeholder {
+    color: #94A3B8 !important;
+    opacity: 1;
+  }
+
+  html.dark .auth-root.auth-login-root input:focus {
+    border-color: #60A5FA !important;
+    outline: 2px solid rgba(96, 165, 250, 0.25);
+  }
+
+  html.dark .auth-root.auth-login-root input[type="checkbox"] {
+    background-color: #1E293B !important;
+    border: 1px solid #475569 !important;
+  }
+
+  html.dark .auth-root.auth-login-root button[type="submit"] {
+    background: var(--color-primary) !important;
+    color: var(--color-on-primary, #FFFFFF) !important;
+    border: 1px solid transparent !important;
+  }
+
+  html.dark .auth-root.auth-login-root a:not([href*="google"]) {
+    color: #93C5FD;
+  }
+
+  html.dark .auth-root.auth-login-root .text-slate-900 {
+    color: #F8FAFC !important;
+  }
+
+  html.dark .auth-root.auth-login-root .text-slate-700,
+  html.dark .auth-root.auth-login-root .text-slate-600 {
+    color: #CBD5E1 !important;
+  }
+
+  html.dark .auth-root.auth-login-root .text-slate-500,
+  html.dark .auth-root.auth-login-root .text-slate-400 {
+    color: #94A3B8 !important;
+  }
+
+  html.dark .auth-root.auth-login-root .border-slate-200 {
+    border-color: #334155 !important;
+  }
+
+  html.dark .auth-root.auth-login-root .bg-white {
+    background-color: #101F35 !important;
+  }
+}

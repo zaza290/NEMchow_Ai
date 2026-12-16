@@ -10,15 +10,11 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
-
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
 class AuthenticatedSessionController extends Controller
 {
-    /**
-     * Display the login view.
-     */
     public function create(): Response
     {
         return Inertia::render('Auth/Login', [
@@ -27,15 +23,11 @@ class AuthenticatedSessionController extends Controller
         ]);
     }
 
-    /**
-     * Handle an incoming authentication request.
-     */
     public function store(LoginRequest $request): RedirectResponse
     {
         $user = User::where('email', $request->email)->first();
 
-        // Handle edge case for Google-registered users
-        if ($user && !$user->password && $user->google_id) {
+        if ($user && ! $user->password && $user->google_id) {
             throw ValidationException::withMessages([
                 'email' => ['You registered using Google. Please click \'Continue with Google\' to log in.'],
             ]);
@@ -48,6 +40,11 @@ class AuthenticatedSessionController extends Controller
 
         $user = Auth::user();
 
+        if ($user->isCustomer() && ! $user->hasVerifiedEmail()) {
+            return redirect()->route('verification.notice')
+                ->with('status', 'Please verify your email address to continue.');
+        }
+
         if ($user->isVendorAccount()) {
             return redirect()->route('vendor.dashboard');
         }
@@ -59,9 +56,6 @@ class AuthenticatedSessionController extends Controller
         return redirect()->intended(route('dashboard', absolute: false));
     }
 
-    /**
-     * Destroy an authenticated session.
-     */
     public function destroy(Request $request): RedirectResponse
     {
         $isVendor = Auth::user()?->isVendorAccount() ?? false;
@@ -69,7 +63,6 @@ class AuthenticatedSessionController extends Controller
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
 
         if ($isVendor) {

@@ -1,5 +1,5 @@
 <template>
-  <div class="auth-root min-h-screen relative flex items-center justify-center overflow-x-hidden overflow-y-auto p-3 sm:p-6">
+  <div class="auth-root auth-login-root min-h-screen relative flex items-center justify-center overflow-x-hidden overflow-y-auto p-3 sm:p-6">
     <div class="auth-backdrop absolute inset-0 z-0" aria-hidden="true">
       <img
         src="/images/bground.jpg"
@@ -68,7 +68,7 @@
                 id="password"
                 v-model="form.password"
                 :type="showPass ? 'text' : 'password'"
-                placeholder="••••••••"
+                placeholder="&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;"
                 class="w-full px-4 sm:px-6 py-3.5 sm:py-4 pr-14 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-4 focus:ring-blue-500/20 transition-all"
                 :class="{ 'ring-2 ring-rose-500/50': form.errors.password }"
               />

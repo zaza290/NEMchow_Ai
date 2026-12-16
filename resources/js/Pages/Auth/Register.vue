@@ -22,14 +22,28 @@
 
         <form @submit.prevent="submit" class="space-y-6">
           <div class="space-y-2">
-            <label for="register-name" class="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest ml-2 sm:ml-4">Full Name</label>
-            <input id="register-name" v-model="form.name" type="text" autocomplete="name" placeholder="Juan Dela Cruz" class="auth-input" :aria-invalid="Boolean(form.errors.name)" aria-describedby="register-name-error" />
-            <span v-if="form.errors.name" id="register-name-error" class="block text-xs font-bold text-[var(--color-danger)] ml-2 sm:ml-4">{{ form.errors.name }}</span>
+            <label for="register-first-name" class="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest ml-2 sm:ml-4">First Name *</label>
+            <input id="register-first-name" v-model="form.first_name" type="text" autocomplete="given-name" placeholder="Juan" class="auth-input" :aria-invalid="Boolean(form.errors.first_name)" aria-describedby="register-first-name-error" />
+            <span v-if="form.errors.first_name" id="register-first-name-error" class="block text-xs font-bold text-[var(--color-danger)] ml-2 sm:ml-4">{{ form.errors.first_name }}</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div class="space-y-2">
+              <label for="register-middle-name" class="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest ml-2 sm:ml-4">Middle Name (Optional)</label>
+              <input id="register-middle-name" v-model="form.middle_name" type="text" autocomplete="additional-name" placeholder="Santos" class="auth-input" :aria-invalid="Boolean(form.errors.middle_name)" aria-describedby="register-middle-name-error" />
+              <span v-if="form.errors.middle_name" id="register-middle-name-error" class="block text-xs font-bold text-[var(--color-danger)] ml-2 sm:ml-4">{{ form.errors.middle_name }}</span>
+            </div>
+
+            <div class="space-y-2">
+              <label for="register-last-name" class="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest ml-2 sm:ml-4">Last Name *</label>
+              <input id="register-last-name" v-model="form.last_name" type="text" autocomplete="family-name" placeholder="Dela Cruz" class="auth-input" :aria-invalid="Boolean(form.errors.last_name)" aria-describedby="register-last-name-error" />
+              <span v-if="form.errors.last_name" id="register-last-name-error" class="block text-xs font-bold text-[var(--color-danger)] ml-2 sm:ml-4">{{ form.errors.last_name }}</span>
+            </div>
           </div>
 
           <div class="space-y-2">
-            <label for="register-email" class="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest ml-2 sm:ml-4">NEMSU Email</label>
-            <input id="register-email" v-model="form.email" type="email" autocomplete="email" placeholder="name@nemsu.edu.ph" class="auth-input" :aria-invalid="Boolean(form.errors.email)" aria-describedby="register-email-error" />
+            <label for="register-email" class="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest ml-2 sm:ml-4">Email Address</label>
+            <input id="register-email" v-model="form.email" type="email" autocomplete="email" placeholder="you@example.com" class="auth-input" :aria-invalid="Boolean(form.errors.email)" aria-describedby="register-email-error" />
             <span v-if="form.errors.email" id="register-email-error" class="block text-xs font-bold text-[var(--color-danger)] ml-2 sm:ml-4">{{ form.errors.email }}</span>
           </div>
 
@@ -226,7 +240,9 @@ const showPass = ref(false)
 const showConfirmation = ref(false)
 
 const form = useForm({
-  name: '',
+  first_name: '',
+  middle_name: '',
+  last_name: '',
   email: '',
   student_id: '',
   phone: '',

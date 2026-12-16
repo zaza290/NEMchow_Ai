@@ -17,9 +17,6 @@ use Inertia\Response;
 
 class RegisteredUserController extends Controller
 {
-    /**
-     * Display the registration view.
-     */
     public function create(): Response
     {
         return Inertia::render('Auth/Register', [
@@ -31,29 +28,31 @@ class RegisteredUserController extends Controller
         ]);
     }
 
-    /**
-     * Handle an incoming registration request.
-     *
-     * Face enrollment is optional and only occurs when face recognition
-     * is enabled, consent is provided, and the descriptor is valid.
-     */
     public function store(Request $request): RedirectResponse
     {
         $descriptorLength = (int) config('face.descriptor_length', 128);
-        $nameParts = preg_split('/\s+/', trim((string) $request->input('name')), 2) ?: [];
 
-        $request->validate([
-            'name' => 'required|string|max:255',
+        $validated = $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'middle_name' => ['nullable', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
             'email' => [
-                'required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class,
+                'required', 'string', 'lowercase', 'email', 'max:255',
+                'unique:'.User::class,
             ],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'student_id' => 'nullable|string',
-            'department' => 'nullable|string',
-            'phone' => 'nullable|string',
-            'face_descriptor' => 'nullable|array|size:'.$descriptorLength,
-            'face_descriptor.*' => 'numeric',
-            'face_consent' => 'nullable|boolean',
+            'student_id' => ['nullable', 'string'],
+            'department' => ['nullable', 'string'],
+            'phone' => [
+                'nullable',
+                'string',
+                'regex:/^(09\d{9}|\+639\d{9})$/',
+            ],
+            'face_descriptor' => ['nullable', 'array', 'size:'.$descriptorLength],
+            'face_descriptor.*' => ['numeric'],
+            'face_consent' => ['nullable', 'boolean'],
+        ], [
+            'phone.regex' => 'Enter a valid Philippine mobile number: 09XXXXXXXXX or +639XXXXXXXXX.',
         ]);
 
         $faceDescriptor = $request->input('face_descriptor');
@@ -63,19 +62,37 @@ class RegisteredUserController extends Controller
             && $request->boolean('face_consent')
             && FaceMatcher::isValidDescriptor($faceDescriptor, $descriptorLength);
 
+        $firstName = trim($validated['first_name']);
+        $middleName = isset($validated['middle_name'])
+            ? trim($validated['middle_name'])
+            : '';
+        $lastName = trim($validated['last_name']);
+
+        $fullName = implode(' ', array_filter([
+            $firstName,
+            $middleName,
+            $lastName,
+        ], fn ($part) => $part !== ''));
+
+        $phone = $validated['phone'] ?? null;
+
+        if ($phone !== null && str_starts_with($phone, '09')) {
+            $phone = '+63'.substr($phone, 1);
+        }
+
         $user = User::create([
-            'name' => $request->name,
-            'first_name' => $nameParts[0] ?? null,
-            'last_name' => $nameParts[1] ?? null,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
+            'name' => $fullName,
+            'first_name' => $firstName,
+            'middle_name' => $middleName !== '' ? $middleName : null,
+            'last_name' => $lastName,
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
             'role' => 'user',
-            'student_id' => $request->student_id,
-            'department' => $request->department,
-            'phone' => $request->phone,
+            'student_id' => $validated['student_id'] ?? null,
+            'department' => $validated['department'] ?? null,
+            'phone' => $phone,
         ]);
 
-        // Optional face enrollment never prevents normal account registration.
         if ($shouldEnrollFace) {
             FaceProfile::create([
                 'user_id' => $user->id,
@@ -90,7 +107,7 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect()->route('dashboard')
-            ->with('success', 'Account registered successfully!');
+        return redirect()->route('verification.notice')
+            ->with('success', 'Account created. Please verify your email address to continue.');
     }
 }

@@ -11,11 +11,6 @@ use Throwable;
 
 class GoogleAuthController extends Controller
 {
-    /**
-     * Redirect the user to the Google authentication page.
-     *
-     * @return \Symfony\Component\HttpFoundation\Response
-     */
     public function redirectToGoogle()
     {
         $provider = Socialite::driver('google');
@@ -26,11 +21,6 @@ class GoogleAuthController extends Controller
             ->redirect();
     }
 
-    /**
-     * Obtain the user information from Google.
-     *
-     * @return \Illuminate\Http\RedirectResponse
-     */
     public function handleGoogleCallback()
     {
         try {
@@ -41,42 +31,91 @@ class GoogleAuthController extends Controller
                 ->redirectUrl($this->callbackUrl())
                 ->user();
 
-            $user = User::where('google_id', $googleUser->id)
-                        ->orWhere('email', $googleUser->email)
-                        ->first();
+            $googleEmailVerified = ($googleUser->user['email_verified'] ?? false) === true;
+
+            if (! $googleUser->email || ! $googleUser->id) {
+                return redirect('/login')
+                    ->with('error', 'Google did not provide the required account information.');
+            }
+
+            // A Google ID already linked to an account is the primary identity match.
+            $user = User::where('google_id', $googleUser->id)->first();
+
+            if (! $user) {
+                // Link an existing email account only when Google explicitly verifies it.
+                $user = User::where('email', $googleUser->email)->first();
+
+                if ($user && ! $googleEmailVerified) {
+                    return redirect('/login')->with(
+                        'error',
+                        'Google has not confirmed this email address. Please use your password or verify your Google account.'
+                    );
+                }
+            }
 
             if ($user) {
-                // Update user with google_id and avatar if not already set
-                $user->update([
+                $updates = [
                     'google_id' => $googleUser->id,
                     'avatar' => $googleUser->avatar,
-                ]);
+                ];
+
+                if ($googleEmailVerified && ! $user->hasVerifiedEmail()) {
+                    $updates['email_verified_at'] = now();
+                }
+
+                $user->update($updates);
             } else {
-                // Create a new user
+                // Do not create a Google account from an unverified email.
+                if (! $googleEmailVerified) {
+                    return redirect('/login')->with(
+                        'error',
+                        'Google has not confirmed this email address. Please verify your Google account and try again.'
+                    );
+                }
+
                 $user = User::create([
-                    'name' => $googleUser->name,
+                    'name' => $googleUser->name ?: $googleUser->email,
                     'email' => $googleUser->email,
                     'google_id' => $googleUser->id,
                     'avatar' => $googleUser->avatar,
-                    'password' => null, // No password for Google users initially
-                    'role' => 'student', // Default role
+                    'password' => null,
+                    'role' => 'student',
                     'status' => 'active',
+                    'email_verified_at' => now(),
                 ]);
             }
 
             Auth::login($user);
 
+            request()->session()->regenerate();
+
+            if ($user->isCustomer() && ! $user->hasVerifiedEmail()) {
+                return redirect()->route('verification.notice')
+                    ->with('status', 'Please verify your email address to continue.');
+            }
+
+            if ($user->isVendorAccount()) {
+                return redirect()->route('vendor.dashboard');
+            }
+
+            if ($user->isAdmin()) {
+                return redirect()->route('admin.dashboard');
+            }
+
             return redirect()->route('dashboard');
 
         } catch (Throwable $e) {
             report($e);
-            return redirect('/login')->with('error', 'Something went wrong while logging in with Google.');
+
+            return redirect('/login')
+                ->with('error', 'Something went wrong while logging in with Google.');
         }
     }
 
     private function callbackUrl(): string
     {
         $configured = config('services.google.redirect');
+
         if (is_string($configured) && $configured !== '') {
             return $configured;
         }
