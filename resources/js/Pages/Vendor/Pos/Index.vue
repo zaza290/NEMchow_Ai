@@ -132,9 +132,12 @@
                 <input
                   v-model="form.customer_name"
                   type="text"
-                  placeholder="Walk-in Customer"
+                  required
+                  maxlength="255"
+                  placeholder="Enter customer's name"
                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-800 outline-none focus:border-nc-accent focus:ring-2 focus:ring-nc-focus dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-100"
                 />
+                <p v-if="form.errors.customer_name" class="mt-2 text-[11px] font-bold text-rose-500">{{ form.errors.customer_name }}</p>
               </div>
 
               <div>

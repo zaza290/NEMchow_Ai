@@ -23,7 +23,7 @@
         </div>
 
         <div v-if="status || $page.props.flash.error" class="status-msg mb-8 text-center py-3 rounded-xl font-bold text-sm"
-             :class="status ? 'bg-[var(--color-primary-light)] text-[var(--color-success)] border border-[var(--color-success)]' : 'bg-rose-50 text-rose-500 border border-rose-200'">
+             :class="status ? 'bg-[var(--color-primary-light)] text-[var(--color-success)] border border-[var(--color-success)]' : 'bg-rose-50 text-rose-600 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'">
           {{ status || $page.props.flash.error }}
         </div>
 
@@ -49,7 +49,7 @@
         </div>
         <form @submit.prevent="submit" class="space-y-4 sm:space-y-6">
           <div class="space-y-2">
-            <label for="email" class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-4">Email Address</label>
+            <label for="email" class="text-[10px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-widest ml-4">Email Address</label>
             <input
               id="email"
               v-model="form.email"
@@ -62,7 +62,7 @@
           </div>
 
           <div class="space-y-2">
-            <label for="password" class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-4">Password</label>
+            <label for="password" class="text-[10px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-widest ml-4">Password</label>
             <div class="relative">
               <input
                 id="password"

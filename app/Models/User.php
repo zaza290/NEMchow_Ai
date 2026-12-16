@@ -22,6 +22,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'is_active' => 'boolean',
         'face_verified' => 'boolean',
+        'last_login_at' => 'datetime',
     ];
 
     protected $appends = ['full_name'];

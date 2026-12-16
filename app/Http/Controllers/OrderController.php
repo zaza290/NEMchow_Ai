@@ -83,9 +83,11 @@ class OrderController extends Controller
 
         $availableTypes = $this->paymentAvailability->availableTypes();
         $paymentTypes = array_keys($availableTypes);
-        $onlineTypes = array_keys(array_filter($availableTypes, fn ($type) => $type['requires_account_number']));
+
+$paymentTypes = array_keys($availableTypes);
 
         $request->validate(array_merge([
+            'checkout_token' => 'required|uuid',
             'items' => 'required|array|min:1',
             'items.*.menu_item_id' => 'required|exists:menu_items,id',
             'items.*.quantity' => 'required|integer|min:1',
@@ -93,9 +95,13 @@ class OrderController extends Controller
             'delivery_address' => 'required|string',
             'contact_phone' => 'required|string',
             'notes' => 'nullable|string',
-            'account_number' => 'required_if:payment_method,' . implode(',', $onlineTypes) . '|nullable|string',
+            'account_number' => 'nullable|string',
             'reference_number' => 'nullable|string',
         ], $this->imageRules($request, 'proof_image', ['jpg', 'jpeg', 'png', 'webp'], 2048)));
+
+        if (Transaction::where('checkout_token', $request->checkout_token)->exists()) {
+            return redirect()->route('orders.index')->with('success', 'This checkout was already submitted.');
+        }
 
         try {
             $checkoutUrl = DB::transaction(function () use ($request) {
@@ -130,6 +136,7 @@ class OrderController extends Controller
                 // 2. Create Transaction
                 $transaction = Transaction::create([
                     'user_id' => Auth::id(),
+                    'checkout_token' => $request->checkout_token,
                     'total_amount' => $totalAmount,
                     'payment_method' => $request->payment_method,
                     'payment_status' => 'pending',
@@ -161,7 +168,7 @@ class OrderController extends Controller
                         'method' => $request->payment_method,
                         'amount' => $orderTotal,
                         'status' => Payment::STATUS_PENDING,
-                        'account_number' => $request->account_number,
+                        'account_number' => $request->input('account_number'),
                     ];
 
                     if ($request->has('reference_number')) {
@@ -228,6 +235,10 @@ class OrderController extends Controller
             return redirect()->route('orders.index')->with('success', 'Orders placed successfully!');
 
         } catch (\Exception $e) {
+            if (Transaction::where('checkout_token', $request->checkout_token)->exists()) {
+                return redirect()->route('orders.index')->with('success', 'This checkout was already submitted.');
+            }
+
             Log::error('Order Creation Failed', ['message' => $e->getMessage()]);
 
             if ($request->expectsJson()) {

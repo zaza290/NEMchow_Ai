@@ -26,4 +26,5 @@ mkdir -p \
 chown -R www-data:www-data storage bootstrap/cache
 chmod -R ug+rwX storage bootstrap/cache
 
+php artisan migrate --force
 exec apache2-foreground

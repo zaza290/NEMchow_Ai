@@ -348,13 +348,14 @@ const menuItems = computed(() => {
   return items
 })
 
+const newCheckoutToken = () => crypto.randomUUID()
 const form = useForm({
+  checkout_token: newCheckoutToken(),
   store_id: props.store.id,
   items: [],
   payment_method: 'cod',
   delivery_address: '',
   contact_phone: '',
-  account_number: '',
   reference_number: '',
   proof_image: null,
   notes: '',
@@ -388,16 +389,13 @@ const decreaseQty = (menuItem) => {
 const placeOrder = (method) => {
   form.payment_method = method
 
-  // Only wallet payments need an account number — driven by config, not hardcoded.
-  const type = (page.props.paymentTypes || []).find(t => t.key === method)
-  form.account_number = type?.requires_account_number ? form.contact_phone : ''
-
   form.items = cart.value.map(i => ({ menu_item_id: i.id, quantity: i.quantity }))
   form.post(route('orders.store'), {
     forceFormData: true,
     preserveScroll: true,
     onSuccess: () => {
       clearCart()
+      form.checkout_token = newCheckoutToken()
     },
     onError: (errors) => {
       // Set the error message to be displayed

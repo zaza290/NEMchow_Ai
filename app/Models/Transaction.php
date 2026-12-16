@@ -15,6 +15,7 @@ class Transaction extends Model
         'payment_method',
         'payment_status',
         'reference_number',
+        'checkout_token',
     ];
 
     public function user()

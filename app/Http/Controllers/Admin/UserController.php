@@ -48,7 +48,11 @@ class UserController extends Controller
             });
         }
 
-        $users = $query->orderBy('name')->paginate(20)->withQueryString();
+        $users = $query->orderByRaw('CASE WHEN last_login_at IS NULL THEN 1 ELSE 0 END')
+            ->orderByDesc('last_login_at')
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
 
         return Inertia::render('Admin/Users/Index', [
             'users' => $users,

@@ -31,6 +31,7 @@ class AuthenticationTest extends TestCase
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
+        $this->assertNotNull($user->fresh()->last_login_at);
     }
 
     public function test_vendor_accounts_are_redirected_to_the_vendor_dashboard(): void
@@ -76,6 +77,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertGuest();
+        $this->assertNull($user->fresh()->last_login_at);
     }
 
     public function test_users_can_logout(): void

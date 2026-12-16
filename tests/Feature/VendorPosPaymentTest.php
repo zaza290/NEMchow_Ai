@@ -39,6 +39,7 @@ class VendorPosPaymentTest extends TestCase
         $response = $this->actingAs($vendor)
             ->withHeader('X-Inertia', 'true')
             ->post(route('vendor.pos.store'), [
+                'customer_name' => 'Walk-in Customer One',
                 'payment_method' => 'gcash',
                 'items' => [['menu_item_id' => $item->id, 'quantity' => 1]],
             ]);
@@ -49,6 +50,9 @@ class VendorPosPaymentTest extends TestCase
 
         $order = Order::where('order_type', 'walk_in')->firstOrFail();
         $this->assertSame('unpaid', $order->payment_status);
+        $this->assertSame('Walk-in Customer One', $order->customer_name);
+        $this->assertSame($vendor->id, $order->cashier_id);
+        $this->assertNull($order->user_id);
         $this->assertSame('pending', $order->status);
         $this->assertDatabaseHas('payments', [
             'order_id' => $order->id,
@@ -140,6 +144,21 @@ class VendorPosPaymentTest extends TestCase
         $this->assertSame(5, $item->fresh()->current_stock);
     }
 
+    public function test_walk_in_checkout_requires_customer_name(): void
+    {
+        [$vendor, , $item] = $this->vendorWithItem();
+
+        $this->actingAs($vendor)
+            ->from(route('vendor.pos.index'))
+            ->post(route('vendor.pos.store'), [
+                'payment_method' => 'cod',
+                'items' => [['menu_item_id' => $item->id, 'quantity' => 1]],
+            ])
+            ->assertSessionHasErrors('customer_name');
+
+        $this->assertDatabaseCount('orders', 0);
+    }
+
     public function test_vendor_cannot_process_an_unpaid_wallet_sale(): void
     {
         [$vendor, , , $order] = $this->startWalletSale('gcash');
@@ -211,6 +230,7 @@ class VendorPosPaymentTest extends TestCase
         $this->actingAs($vendor)
             ->withHeader('X-Inertia', 'true')
             ->post(route('vendor.pos.store'), [
+            'customer_name' => 'Test Walk-in',
             'payment_method' => $method,
             'items' => [['menu_item_id' => $item->id, 'quantity' => 1]],
         ])->assertStatus(409);

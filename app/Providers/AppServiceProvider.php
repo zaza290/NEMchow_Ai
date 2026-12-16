@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Event;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -32,6 +34,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Event::listen(Login::class, function (Login $event): void {
+            if ($event->user->is_active) {
+                $event->user->forceFill(['last_login_at' => now()])->save();
+            }
+        });
+
         Vite::prefetch(concurrency: 3);
         // Supabase Storage S3-compatible filesystem driver.
         // ACL parameters are removed because Supabase Storage does not support S3 ACLs.

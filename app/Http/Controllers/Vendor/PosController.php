@@ -9,13 +9,11 @@ use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Store;
-use App\Models\User;
 use App\Services\PaymongoService;
 use App\Services\PaymentAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 /**
@@ -84,7 +82,7 @@ class PosController extends Controller
         }
 
         $data = $request->validate([
-            'customer_name' => 'nullable|string|max:255',
+            'customer_name' => 'required|string|max:255',
             'items' => 'required|array|min:1',
             'items.*.menu_item_id' => 'required|integer|exists:menu_items,id',
             'items.*.quantity' => 'required|integer|min:1',
@@ -150,9 +148,9 @@ class PosController extends Controller
 
                 // Wallet payments stay unpaid until PayMongo confirms them.
                 $order = Order::create([
-                    'user_id' => $this->getOrCreateWalkInUser()->id,
+                    'user_id' => null,
                     'cashier_id' => $cashierId,
-                    'customer_name' => ($data['customer_name'] ?? null) ?: 'Walk-in Customer',
+                    'customer_name' => trim($data['customer_name']),
                     'store_id' => $store->id,
                     'order_number' => Order::generateOrderNumber(),
                     'receipt_number' => $receiptNumber,
@@ -407,15 +405,4 @@ class PosController extends Controller
         });
     }
 
-    private function getOrCreateWalkInUser(): User
-    {
-        return User::firstOrCreate(
-            ['email' => 'walkin@nemsu.edu.ph'],
-            [
-                'name' => 'Walk-in Customer',
-                'password' => bcrypt(Str::random(32)),
-                'role' => 'user',
-            ]
-        );
-    }
 }

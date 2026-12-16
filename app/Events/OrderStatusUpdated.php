@@ -31,10 +31,11 @@ class OrderStatusUpdated implements ShouldBroadcast
      */
     public function broadcastOn(): array
     {
-        $channels = [
-            new PrivateChannel('orders.' . $this->order->user_id),
-            new PrivateChannel('admin.orders'),
-        ];
+        $channels = [new PrivateChannel('admin.orders')];
+
+        if ($this->order->user_id) {
+            $channels[] = new PrivateChannel('orders.' . $this->order->user_id);
+        }
 
         if ($this->order->store_id) {
             $channels[] = new PrivateChannel('store.' . $this->order->store_id);

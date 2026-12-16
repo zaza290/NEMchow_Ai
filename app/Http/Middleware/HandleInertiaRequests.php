@@ -60,7 +60,7 @@ class HandleInertiaRequests extends Middleware
                         ->map(fn (Order $order) => [
                             'id' => $order->id,
                             'order_number' => $order->order_number,
-                            'customer_name' => $order->user?->name ?? 'Customer',
+                            'customer_name' => $order->customer_name ?? $order->user?->name ?? 'Customer',
                             'store_name' => $order->store?->name ?? 'Store',
                         ])
                         ->values(),
