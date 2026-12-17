@@ -309,6 +309,23 @@ class AiChatController extends Controller
 
     private function campusInformationAnswer(string $message, string $language): string
     {
+        $normalizedMessage = mb_strtolower($message);
+        $isNemsuIdentityQuestion =
+            preg_match('/\bwhat does\b.{0,35}\bnemsu\b.{0,20}\b(mean|stand for)\b/u', $normalizedMessage)
+            || preg_match('/\b(meaning|full name|full form|acronym|stands for|stand for)\b.{0,35}\bnemsu\b/u', $normalizedMessage)
+            || preg_match('/\bnemsu\b.{0,25}\b(stands for|stand for|meaning|full name|full form|acronym)\b/u', $normalizedMessage)
+            || preg_match('/\bwhat is nemsu\s*[?!.,]*$/u', $normalizedMessage)
+            || preg_match('/\b(ibig sabihin|kahulugan|pasabot)\b.{0,35}\bnemsu\b/u', $normalizedMessage)
+            || preg_match('/\bnemsu\b.{0,25}\b(ibig sabihin|kahulugan|pasabot)\b/u', $normalizedMessage);
+
+        if ($isNemsuIdentityQuestion) {
+            return match ($language) {
+                'fil' => 'Ang NEMSU ay nangangahulugang North Eastern Mindanao State University.',
+                'ceb' => 'Ang NEMSU nagpasabot og North Eastern Mindanao State University.',
+                default => 'NEMSU stands for North Eastern Mindanao State University.',
+            };
+        }
+
         if ($this->isCompleteProgramCatalogueRequest($message)) {
             return match ($language) {
                 'fil' => 'Ang dataset na ito ay naglalaman lamang ng mga piling programang beripikado para sa NEMSU Tandag. Hindi ito kumpletong talaan ng lahat ng programa sa Tandag; hindi ko makukumpirma ang buong listahan mula sa mga rekord na ito.',
@@ -419,7 +436,7 @@ class AiChatController extends Controller
             $translation = $language === 'fil'
                 ? 'Itinataguyod namin ang napapanatiling kaunlaran sa pamamagitan ng de-kalidad na pagtuturo, makabagong pananaliksik, pakikipagtulungan sa komunidad, at pagsulong ng teknolohiya.'
                 : 'Gipalambo namo ang malungtarong kalamboan pinaagi sa dekalidad nga pagtudlo, bag-ong panukiduki, pakigtambayayong sa komunidad, ug pag-uswag sa teknolohiya.';
-            return $translation.' '.$this->officialEnglishLabel($language).' “'.$match[1].'”';
+            return $translation.' '.$this->officialEnglishLabel($language).' "'.$match[1].'"';
         }
 
         if ($record['topic'] === 'NEMSU vision'
@@ -430,7 +447,7 @@ class AiChatController extends Controller
             $translation = $language === 'fil'
                 ? 'Isang unibersidad sa pananaliksik na nagsusulong ng teknolohiya at inobasyon para sa napapanatiling kaunlaran.'
                 : 'Usa ka unibersidad sa panukiduki nga nagpauswag sa teknolohiya ug inobasyon alang sa malungtarong kalamboan.';
-            return $translation.' '.$this->officialEnglishLabel($language).' “'.$match[1].'”';
+            return $translation.' '.$this->officialEnglishLabel($language).' "'.$match[1].'"';
         }
 
         if ($record['topic'] === 'NEMSU early history in Tandag'
@@ -505,7 +522,7 @@ class AiChatController extends Controller
         return match ($language) {
             'fil' => 'Kumusta! Ako ang NEMChow AI. Matutulungan kitang maghanap ng tindahan at pagkaing available, tumingin ng presyo, magplano ayon sa budget, umorder at mag-check ng sarili mong order. Maaari rin akong sumagot ng pangkalahatan at programming na mga tanong.',
             'ceb' => 'Maayong adlaw! Ako ang NEMChow AI. Makatabang ko nimo pagpangita og tindahan ug pagkaon nga available, pagtan-aw sa presyo, pagplano sumala sa budget, pag-order ug pagsusi sa imong kaugalingong order. Motubag usab ko sa kinatibuk-ang kahibalo ug programming nga mga pangutana.',
-            default => 'Hi! I’m NEMChow AI. I can help you find stores and available food, check prices, plan within a budget, understand ordering, check your own order, and answer general knowledge or programming questions.',
+            default => 'Hi! I\'m NEMChow AI. I can help you find stores and available food, check prices, plan within a budget, understand ordering, check your own order, and answer general knowledge or programming questions.',
         };
     }
 
@@ -523,7 +540,7 @@ class AiChatController extends Controller
         return match ($language) {
             'fil' => 'Ang NEMChow AI ay assistant ng NEMSU campus food-ordering app. Makakakita ang mga naka-sign in na customer ng mga tindahan, menu, presyo at availability; maaari silang gumamit ng cart, mag-order at tingnan ang sarili nilang order status. Sumasagot din ito sa mga tanong tungkol sa app at pangkalahatang kaalaman kapag available ang AI provider.',
             'ceb' => 'Ang NEMChow AI mao ang assistant sa NEMSU campus food-ordering app. Ang mga naka-sign in nga customer makakita sa mga tindahan, menu, presyo ug availability; makagamit sila sa cart, maka-order ug makatan-aw sa ilang kaugalingong order status. Motubag usab kini sa mga pangutana bahin sa app ug kinatibuk-ang kahibalo kon available ang AI provider.',
-            default => 'NEMChow AI is the assistant for NEMSU’s campus food-ordering application. Signed-in customers can browse stores, menus, prices and availability, use a cart, place orders, and check their own order status. It also answers app questions and general questions when the configured AI provider is available.',
+            default => 'NEMChow AI is the assistant for NEMSU\'s campus food-ordering application. Signed-in customers can browse stores, menus, prices and availability, use a cart, place orders, and check their own order status. It also answers app questions and general questions when the configured AI provider is available.',
         };
     }
 
@@ -538,7 +555,7 @@ class AiChatController extends Controller
         if (in_array($role, ['vendor', 'vendor_admin'], true)) return match ($language) {
             'fil' => 'Para lamang sa naka-link mong store ang vendor portal. Maaari mong tingnan at baguhin ang store profile, oras at open/closed status; gumawa, mag-edit, magtago at mag-alis ng menu items at prices; magdagdag o mag-adjust ng stock at tingnan ang low-stock summary/history; tingnan ang sariling store orders at mag-update ng status; gumamit ng POS para sa cash sales; at tingnan o i-export ang sales reports. Kailangan munang makumpirma ang online wallet payment bago maproseso ang kaugnay na order.',
             'ceb' => 'Ang vendor portal para lamang sa imong naka-link nga tindahan. Mahimo nimong tan-awon ug usbon ang store profile, oras ug open/closed status; paghimo, pag-edit, pagtago ug pagtangtang sa menu items ug presyo; pagdugang o pag-adjust sa stock ug pagtan-aw sa low-stock summary/history; pagtan-aw sa orders sa imong store ug pag-update sa status; paggamit sa POS para sa cash sales; ug pagtan-aw o pag-export sa sales reports. Kinahanglan mapamatud-an una ang online wallet payment sa dili pa maproseso ang maong order.',
-            default => 'The vendor portal is limited to your linked store. You can view and edit its profile, hours, and open/closed status; create, edit, hide, and remove menu items and prices; add or adjust stock and view low-stock summaries/history; view your store’s orders and update statuses; use POS for cash sales; and view or export sales reports. Online wallet payments must be confirmed before the related order can be processed.',
+            default => 'The vendor portal is limited to your linked store. You can view and edit its profile, hours, and open/closed status; create, edit, hide, and remove menu items and prices; add or adjust stock and view low-stock summaries/history; view your store\'s orders and update statuses; use POS for cash sales; and view or export sales reports. Online wallet payments must be confirmed before the related order can be processed.',
         };
         return match ($language) {
             'fil' => 'Bilang customer, maaari kang mag-browse ng mga tindahan at menu, tingnan ang presyo at kung may stock, magdagdag o mag-alis ng items sa cart, at mag-checkout sa store page gamit ang address at contact number. Maaari kang mag-place ng order, tingnan ang sariling order history at status, magkansela ng pending order kung available ang cancel action, kumpirmahin ang delivery kapag pinapayagan, at mag-rate ng eligible na delivered order. Sa Profile maaari mong i-update ang account details at password. Ipinapakita lang sa checkout ang kasalukuyang available na paraan ng pagbabayad.',
@@ -557,7 +574,7 @@ class AiChatController extends Controller
         return match ($language) {
             'fil' => 'Sa Profile, maaari mong i-update ang personal na detalye at password. Sa Cart makikita at mababago ang dami ng items. Sa Orders at customer dashboard makikita ang sarili mong history, status at summary; maaari mong itago ang order mula sa history nang hindi binubura ang record. Hindi ibinabahagi sa chatbot ang account o order details ng ibang customer.',
             'ceb' => 'Sa Profile, mahimo nimong usbon ang personal nga detalye ug password. Sa Cart makita ug mausab ang quantity sa items. Sa Orders ug customer dashboard makita ang imong kaugalingong history, status ug summary; mahimo nimong itago ang order sa history nga dili papason ang record. Dili ipaambit sa chatbot ang account o order details sa laing customer.',
-            default => 'Use Profile to update your personal details and password. In Cart, review items and change quantities. Orders and the customer dashboard show your own history, status, and summary; you can hide an order from your history without deleting its record. The chatbot does not share another customer’s account or order details.',
+            default => 'Use Profile to update your personal details and password. In Cart, review items and change quantities. Orders and the customer dashboard show your own history, status, and summary; you can hide an order from your history without deleting its record. The chatbot does not share another customer\'s account or order details.',
         };
     }
 
@@ -645,10 +662,10 @@ class AiChatController extends Controller
             'ceb' => 'Walay pagkaon nga available sa mga abli nga tindahan nga masigo sa maong budget.',
             default => 'No currently available items from open stores fit this budget.',
         };
-        $lines = [match ($language) { 'fil' => 'Mga mungkahing pagkain para sa budget na ₱'.number_format($budget, 2).':', 'ceb' => 'Mao kini ang kombinasyon para sa budget nga ₱'.number_format($budget, 2).':', default => 'A stock-checked combination for ₱'.number_format($budget, 2).':' }];
-        foreach ($plan['items'] as $item) $lines[] = '- '.$item['quantity'].' × '.$item['name'].' — ₱'.number_format($item['line_total'], 2);
-        $lines[] = match ($language) { 'fil' => 'Kabuuan: ₱'.number_format($plan['subtotal'], 2), 'ceb' => 'Subtotal: ₱'.number_format($plan['subtotal'], 2), default => 'Subtotal: ₱'.number_format($plan['subtotal'], 2) };
-        $lines[] = match ($language) { 'fil' => 'Natitirang budget: ₱'.number_format($plan['remaining'], 2), 'ceb' => 'Nabilin nga budget: ₱'.number_format($plan['remaining'], 2), default => 'Remaining budget: ₱'.number_format($plan['remaining'], 2) };
+        $lines = [match ($language) { 'fil' => "Mga mungkahing pagkain para sa budget na PHP ".number_format($budget, 2).':', 'ceb' => "Mao kini ang kombinasyon para sa budget nga PHP ".number_format($budget, 2).':', default => "A stock-checked combination for PHP ".number_format($budget, 2).':' }];
+        foreach ($plan['items'] as $item) $lines[] = '- '. $item['quantity'].' x '. $item['name'].' - PHP '.number_format($item['line_total'], 2);
+        $lines[] = match ($language) { 'fil' => "Kabuuan: PHP ".number_format($plan['subtotal'], 2), 'ceb' => "Subtotal: PHP ".number_format($plan['subtotal'], 2), default => "Subtotal: PHP ".number_format($plan['subtotal'], 2) };
+        $lines[] = match ($language) { 'fil' => "Natitirang budget: PHP ".number_format($plan['remaining'], 2), 'ceb' => "Nabilin nga budget: PHP ".number_format($plan['remaining'], 2), default => "Remaining budget: PHP ".number_format($plan['remaining'], 2) };
         $lines[] = match ($language) {
             'fil' => 'Hindi kasama ang delivery fee at iba pang singil sa checkout dahil maaaring mag-iba ang mga ito.',
             'ceb' => 'Wala pa maapil ang delivery fee ug uban pang bayranan sa checkout kay magkalahi kini.',

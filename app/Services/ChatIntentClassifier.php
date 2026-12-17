@@ -38,7 +38,7 @@ class ChatIntentClassifier
         ])) return ['intent' => 'live_menu', 'budget' => null];
 
         if ($this->matches($text, [
-            '/\b(what is (?:this )?(?:application|app)|what is the name of (?:this )?app|what is nemchow(?: ai)?|name of (?:this )?app|unsa ni nga app|unsa ni nga application|para asa ang nemchow(?: ai)?|ano ang (?:purpose|gamit) ng (?:application|app)|ano ang nemchow(?: ai)?)\b/u',
+            '/\b((?:can you )?introduce (?:me to )?(?:this )?(?:app|application)(?: to me)?|what is (?:this )?(?:application|app)|what is the name of (?:this )?app|what is nemchow(?: ai)?|name of (?:this )?app|unsa ni nga app|unsa ni nga application|para asa ang nemchow(?: ai)?|ano ang (?:purpose|gamit) ng (?:application|app)|ano ang nemchow(?: ai)?)\b/u',
         ])) return ['intent' => 'application_identity', 'budget' => null];
 
         if ($this->matches($text, [
@@ -119,8 +119,8 @@ class ChatIntentClassifier
         if ($this->matches($text, [
             '/\b(nemsu|university)\b.{0,35}\b(mission|vision|misyon|bisyon|history|origins|beginnings)\b/u',
             '/\b(mission|vision|misyon|bisyon|history|origins|beginnings)\b.{0,35}\b(nemsu|university)\b/u',
-            '/\b(what|who|where|address|official identity|stands for)\b.{0,30}\bnemsu\b/u',
-            '/\bnemsu\b.{0,30}\b(what|who|where|address|official identity|stands for)\b/u',
+            '/\b(what|who|where|address|official identity|stands for|meaning|mean|full name|full form|acronym|ibig sabihin|kahulugan|pasabot)\b.{0,30}\bnemsu\b/u',
+            '/\bnemsu\b.{0,30}\b(what|who|where|address|official identity|stands for|meaning|mean|full name|full form|acronym|ibig sabihin|kahulugan|pasabot)\b/u',
             '/\b(administration building|university board room|board\s*room|boardroom)\b/u',
         ])) {
             return true;

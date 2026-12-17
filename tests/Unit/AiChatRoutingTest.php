@@ -464,6 +464,34 @@ class AiChatRoutingTest extends TestCase
         }
     }
 
+    public function test_nemsu_identity_returns_the_official_university_name_without_ai_provider(): void
+    {
+        foreach ([
+            ['What does NEMSU stand for?', 'en'],
+            ['Ano ang ibig sabihin ng NEMSU?', 'fil'],
+            ['Unsa ang pasabot sa NEMSU?', 'ceb'],
+        ] as [$message, $language]) {
+            $data = Mockery::mock(ChatDataRepository::class);
+            $data->shouldNotReceive('stores');
+            $data->shouldNotReceive('availableItems');
+
+            $rag = Mockery::mock(RagSearchService::class);
+            $rag->shouldNotReceive('search');
+
+            $llm = Mockery::mock(LlmService::class);
+            $llm->shouldNotReceive('ask');
+            $llm->shouldNotReceive('generateGeneral');
+
+            $payload = $this->controller($data, $llm, $rag)
+                ->chat($this->request($message, 'auto'))
+                ->getData(true);
+
+            $this->assertSame('campus_information', $payload['intent']);
+            $this->assertSame($language, $payload['meta']['language']);
+            $this->assertStringContainsString('North Eastern Mindanao State University', $payload['answer']);
+            $this->assertFalse($payload['meta']['rag']);
+        }
+    }
     public function test_application_identity_and_features_do_not_depend_on_ai_provider(): void
     {
         foreach ([
@@ -570,7 +598,7 @@ class AiChatRoutingTest extends TestCase
     public function test_greetings_are_deterministic_in_english_filipino_and_bisaya(): void
     {
         foreach ([
-            ['hello', 'en', 'Hi! I’m NEMChow AI'],
+            ['hello', 'en', 'Hi! I\'m NEMChow AI'],
             ['Kumusta po!', 'fil', 'Kumusta! Ako ang NEMChow AI'],
             ['Maayong buntag', 'ceb', 'Maayong adlaw! Ako ang NEMChow AI'],
         ] as [$message, $language, $expected]) {
