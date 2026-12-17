@@ -312,6 +312,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
 
 
+    // Read-only overview of accounts enrolled in face sign-in.
+    Route::get('/face-sign-in', [Admin\FaceSignInController::class, 'index'])
+        ->name('face-sign-in.index');
     // Store Management (approve / suspend / create stores).
     Route::resource('stores', Admin\StoreController::class);
 

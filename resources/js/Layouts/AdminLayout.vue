@@ -299,6 +299,7 @@ const navItems = computed(() => [
   { label: 'Payments', route: 'admin.payments.index', icon: icons.nav.payments, url: '/admin/payments' },
   { label: 'Income per Store', route: 'admin.income-per-store.index', icon: icons.nav.income, url: '/admin/income-per-store' },
   { label: 'Accounts', route: 'admin.users.index', icon: icons.nav.users, url: '/admin/users' },
+  { label: 'Face Sign-in', route: 'admin.face-sign-in.index', icon: icons.auth.shield, url: '/admin/face-sign-in' },
 ])
 
 const adminName = computed(() => page.props.auth?.user?.name || 'Admin')
