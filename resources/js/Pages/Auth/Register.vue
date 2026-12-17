@@ -130,6 +130,7 @@
                 :threshold="threshold"
                 label="Start camera"
                 @captured="onFaceCaptured"
+                @cleared="onFaceCaptureCleared"
               />
               <p v-else class="rounded-xl border border-dashed border-slate-200 py-4 text-center text-xs font-medium text-[var(--color-text-muted)] dark:border-slate-700">
                 Tick the consent box to open the camera.
@@ -222,7 +223,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useForm, Link } from '@inertiajs/vue3'
 import FaceCapture from '@/Components/FaceCapture.vue'
 import BrandIcon from '@/Components/BrandIcon.vue'
@@ -276,6 +277,17 @@ const onFaceCaptured = (descriptor) => {
   faceDescriptor.value = descriptor
   faceError.value = ''
 }
+
+const onFaceCaptureCleared = () => {
+  faceDescriptor.value = null
+}
+
+watch(faceConsent, (consented) => {
+  if (!consented) {
+    faceDescriptor.value = null
+    faceError.value = ''
+  }
+})
 
 const submit = () => {
   if (faceSignIn.value && !faceConsent.value) {

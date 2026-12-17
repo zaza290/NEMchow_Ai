@@ -106,7 +106,7 @@ const props = defineProps({
     label: { type: String, default: 'Enable camera' },
 })
 
-const emit = defineEmits(['captured'])
+const emit = defineEmits(['captured', 'cleared'])
 
 const video = ref(null)
 // Float32Array is not reactive-friendly; keep it shallow.
@@ -242,6 +242,7 @@ const start = async () => {
 }
 
 const retry = () => {
+    emit('cleared')
     stopCamera()
     start()
 }
@@ -378,6 +379,7 @@ onBeforeUnmount(() => {
 
 defineExpose({
     reset: () => {
+        emit('cleared')
         stopCamera()
         descriptor.value = null
         status.value = 'idle'

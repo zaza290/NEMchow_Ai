@@ -62,6 +62,7 @@
             :threshold="threshold"
             :label="hasProfile ? 'Start camera to update' : 'Start camera to enroll'"
             @captured="onCaptured"
+            @cleared="onCaptureCleared"
           />
         </div>
         <p v-else class="mb-6 rounded-xl border border-dashed border-[var(--color-border)] py-6 text-center text-[11px] font-medium text-slate-400">
@@ -103,7 +104,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Link, router, useForm, usePage } from '@inertiajs/vue3'
 import FaceCapture from '@/Components/FaceCapture.vue'
 import ConfirmDialog from '@/Components/ConfirmDialog.vue'
@@ -143,6 +144,16 @@ const statusBannerClass = computed(() => {
 const onCaptured = (descriptor) => {
   form.descriptor = descriptor
 }
+
+const onCaptureCleared = () => {
+  form.descriptor = null
+}
+
+watch(() => form.consent, (consented) => {
+  if (!consented) {
+    form.descriptor = null
+  }
+})
 
 const save = () => {
   if (!form.descriptor) return
