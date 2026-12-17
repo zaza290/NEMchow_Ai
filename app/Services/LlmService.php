@@ -28,7 +28,7 @@ class LlmService
     {
         $prompt = self::buildPrompt($question, $knowledge, $liveData);
 
-        return $this->router->resolve()->complete($prompt);
+        return $this->router->complete($prompt);
     }
 
     /**
@@ -43,7 +43,7 @@ class LlmService
             throw new AiGenerationException('invalid_request');
         }
 
-        return $this->router->resolve()->complete($prompt);
+        return $this->router->complete($prompt);
     }
 
     /**

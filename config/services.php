@@ -49,6 +49,11 @@ return [
         'timeout' => (int) env('PAYMONGO_TIMEOUT', 15),
     ],
 
+    'groq' => [
+        // GroqCloud text generation backup provider.
+        'api_key' => env('GROQ_API_KEY'),
+        'llm_model' => env('GROQ_AI_MODEL', 'qwen/qwen3.8-27b'),
+    ],
     'cloudflare' => [
         // Cloudflare Workers AI (REST: /accounts/{account_id}/ai/run/{model_id}).
         // Used for both LLM answers and text embeddings.

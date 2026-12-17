@@ -20,6 +20,7 @@ class InternalAiGenerationTest extends TestCase
         config()->set('services.ai.llm_provider', 'cloudflare');
         config()->set('services.cloudflare.account_id', 'test-account');
         config()->set('services.cloudflare.api_token', 'test-token');
+        config()->set('services.groq.api_key', '');
     }
 
     public function test_missing_gateway_configuration_returns_sanitized_error(): void
@@ -125,6 +126,43 @@ class InternalAiGenerationTest extends TestCase
             $this->assertSame(504, $exception->httpStatus);
             $this->assertStringNotContainsString('token-like-private-value', $exception->getMessage());
         }
+    }
+
+    public function test_cloudflare_rate_limit_uses_groq_backup(): void
+    {
+        config()->set('services.groq.api_key', 'test-groq-key');
+        config()->set('services.groq.llm_model', 'qwen/qwen3.8-27b');
+
+        Http::fake([
+            'api.cloudflare.com/*' => Http::response([
+                'success' => false,
+                'errors' => [['message' => 'Rate limited']],
+            ], 429),
+
+            'api.groq.com/*' => Http::response([
+                'choices' => [
+                    [
+                        'message' => [
+                            'content' => 'Groq fallback answer.',
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $answer = app(LlmService::class)->generateGeneral('safe test prompt');
+
+        $this->assertSame('Groq fallback answer.', $answer);
+
+        Http::assertSent(fn ($request) =>
+            str_contains($request->url(), 'api.cloudflare.com')
+            && str_contains($request->url(), '/ai/run/')
+        );
+
+        Http::assertSent(fn ($request) =>
+            str_contains($request->url(), 'api.groq.com')
+            && $request->hasHeader('Authorization', 'Bearer test-groq-key')
+        );
     }
 
     public function test_empty_cloudflare_answer_maps_to_invalid_provider_response(): void

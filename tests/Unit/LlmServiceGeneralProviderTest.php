@@ -6,6 +6,7 @@ use App\Exceptions\AiGenerationException;
 use App\Services\AI\Contracts\LlmProvider;
 use App\Services\AI\LlmProviderRouter;
 use App\Services\AI\Providers\CloudflareLlmProvider;
+use App\Services\AI\Providers\GroqLlmProvider;
 use App\Services\LlmService;
 use App\Services\OllamaService;
 use Mockery;
@@ -13,20 +14,14 @@ use Tests\TestCase;
 
 class LlmServiceGeneralProviderTest extends TestCase
 {
-    public function test_general_generation_uses_the_resolved_provider(): void
+    public function test_general_generation_uses_the_router(): void
     {
-        $provider = Mockery::mock(LlmProvider::class);
+        $router = Mockery::mock(LlmProviderRouter::class);
 
-        $provider->shouldReceive('complete')
+        $router->shouldReceive('complete')
             ->once()
             ->with('general prompt')
             ->andReturn('A general answer.');
-
-        $router = Mockery::mock(LlmProviderRouter::class);
-
-        $router->shouldReceive('resolve')
-            ->once()
-            ->andReturn($provider);
 
         $service = new LlmService($router);
 
@@ -39,11 +34,13 @@ class LlmServiceGeneralProviderTest extends TestCase
     public function test_unknown_provider_is_rejected_without_network_access(): void
     {
         config()->set('services.ai.llm_provider', 'unknown');
+        config()->set('services.groq.api_key', '');
 
         $cloudflare = Mockery::mock(CloudflareLlmProvider::class);
+        $groq = Mockery::mock(GroqLlmProvider::class);
         $ollama = Mockery::mock(OllamaService::class);
 
-        $router = new LlmProviderRouter($cloudflare, $ollama);
+        $router = new LlmProviderRouter($cloudflare, $groq, $ollama);
         $service = new LlmService($router);
 
         $this->expectException(AiGenerationException::class);
