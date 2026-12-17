@@ -89,9 +89,9 @@
           <div v-if="faceEnabled" class="rounded-xl border border-slate-200 dark:border-slate-700/50 p-5 space-y-4">
             <div class="flex items-start justify-between gap-4">
               <div>
-                <p class="text-[10px] font-black text-slate-700 dark:text-white uppercase tracking-widest">Optional: sign in with your face</p>
+                <p class="text-[10px] font-black text-slate-700 dark:text-white uppercase tracking-widest">Optional: Set up face sign-in</p>
                 <p class="mt-1 text-xs font-medium text-[var(--color-text-muted)]">
-                  Skip this if you prefer. Your password always works too.
+                  You can skip this step and use your password whenever you sign in.
                 </p>
               </div>
               <button
@@ -116,7 +116,7 @@
               <label class="flex items-start gap-3 cursor-pointer">
                 <input v-model="faceConsent" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-nc-accent focus:ring-blue-500/20" />
                 <span class="text-xs font-bold text-[var(--color-text)]">
-                  I agree that an encrypted numeric face signature is stored on my account.
+                  I agree to save my encrypted face data for face sign-in.
                   No photo or video is kept, and I can remove it later from my profile.
                 </span>
               </label>
@@ -133,7 +133,7 @@
                 @cleared="onFaceCaptureCleared"
               />
               <p v-else class="rounded-xl border border-dashed border-slate-200 py-4 text-center text-xs font-medium text-[var(--color-text-muted)] dark:border-slate-700">
-                Tick the consent box to open the camera.
+                Agree to save your face sign-in data to open the camera. You can skip this and register with your password.
               </p>
 
               <p v-if="faceError" class="text-xs font-bold text-[var(--color-danger)]">{{ faceError }}</p>

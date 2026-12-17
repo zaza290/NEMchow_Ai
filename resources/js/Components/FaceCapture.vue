@@ -27,9 +27,9 @@
         class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-900/95 px-6 text-center"
       >
         <i class="bi text-5xl align-middle text-white" :class="icons.ui.camera"></i>
-        <p class="text-sm font-bold text-white">Camera is off</p>
+        <p class="text-sm font-bold text-white">Ready to set up face sign-in?</p>
         <p class="max-w-xs text-[11px] font-medium leading-relaxed text-slate-300">
-          Only a numeric face signature is read. No photo or video is stored.
+          We will guide you. Keep your face inside the oval and look at the camera.
         </p>
         <button
           type="button"
@@ -46,7 +46,7 @@
         class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-900/95 px-6 text-center"
       >
         <span class="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-white"></span>
-        <p class="text-[11px] font-bold uppercase tracking-widest text-slate-200">{{ guidance || 'Preparing camera…' }}</p>
+        <p class="text-[11px] font-bold uppercase tracking-widest text-slate-200">{{ guidance || 'Getting your camera ready…' }}</p>
       </div>
 
       <!-- Error -->
@@ -86,7 +86,7 @@
         class="text-[10px] font-black uppercase tracking-widest text-nc-accent-text hover:underline"
         @click="retry"
       >
-        Retake
+        Retake face scan
       </button>
     </div>
   </div>
@@ -172,14 +172,14 @@ const cameraErrorMessage = (error) => {
     switch (error?.name) {
         case 'NotAllowedError':
         case 'SecurityError':
-            return 'Camera permission was denied. Allow camera access in your browser settings, or continue with e-mail and password.'
+            return 'Camera access is blocked. In Chrome, open this site settings, allow Camera access, then try again. You can also sign in with your password.'
         case 'NotFoundError':
         case 'OverconstrainedError':
-            return 'No camera found on this device. Open this page on your phone using the steps below.'
+            return 'We could not find a camera on this device. Try using a phone or another device with a camera, or sign in with your password.'
         case 'NotReadableError':
-            return 'The camera is already being used by another application. Close it and try again.'
+            return 'Your camera may be in use by another app. Close other apps using the camera, then try again.'
         default:
-            return 'The camera could not be started. Please continue with e-mail and password.'
+            return 'We could not start your camera. Check your browser permissions and try again, or use your password.'
     }
 }
 
@@ -237,7 +237,7 @@ const start = async () => {
     if (destroyed) return stopCamera()
 
     status.value = 'scanning'
-    guidance.value = 'Look straight at the camera.'
+    guidance.value = 'Center your face inside the oval and look at the camera.'
     scheduleLoop()
 }
 
@@ -301,22 +301,23 @@ const tick = async () => {
 
         faceCount.value = results.length
 
+
         if (results.length === 0) {
             stableDetections = 0
-            guidance.value = 'No face detected - move closer and look at the camera.'
+            guidance.value = 'We cannot see your face yet. Move a little closer and face the camera.'
         } else if (results.length > 1) {
             stableDetections = 0
-            guidance.value = 'Multiple faces detected - make sure you are alone in the frame.'
+            guidance.value = 'More than one face appears in the camera. Please make sure only you are in view.'
         } else {
             const detection = results[0]
             const brightness = sampleBrightness()
 
             if (brightness < 45) {
                 stableDetections = 0
-                guidance.value = 'Too dark - move somewhere brighter.'
+                guidance.value = 'It is a little dark. Move somewhere with better lighting.'
             } else if (brightness > 242) {
                 stableDetections = 0
-                guidance.value = 'Too bright - reduce the light behind you.'
+                guidance.value = 'There is too much light behind you. Turn toward a softer light.'
             } else {
                 stableDetections += 1
 
@@ -325,7 +326,7 @@ const tick = async () => {
                     return
                 }
 
-                guidance.value = `Hold still and look at the camera (${stableDetections}/${REQUIRED_STABLE_DETECTIONS}).`
+                guidance.value = `Great! Keep still and look at the camera (${stableDetections}/${REQUIRED_STABLE_DETECTIONS}).`
             }
         }
     } catch {
@@ -346,7 +347,7 @@ const capture = (detection) => {
 
     descriptor.value = floats
     status.value = 'done'
-    guidance.value = 'Face captured.'
+    guidance.value = 'Your face scan is ready!'
     stopCamera()
     emit('captured', floats)
 }
@@ -356,11 +357,11 @@ const capture = (detection) => {
 /* ------------------------------------------------------------------ */
 
 const statusLabel = computed(() => {
-    if (status.value === 'idle') return 'Camera idle'
-    if (status.value === 'loading') return 'Preparing camera'
-    if (status.value === 'error') return 'Camera error'
-    if (status.value === 'done') return 'Face captured'
-    return faceCount.value === 1 ? '1 face detected' : `${faceCount.value} faces detected`
+    if (status.value === 'idle') return 'Ready to start'
+    if (status.value === 'loading') return 'Getting your camera ready'
+    if (status.value === 'error') return 'Camera needs attention'
+    if (status.value === 'done') return 'Face scan complete'
+    return faceCount.value === 1 ? 'Your face is in view' : faceCount.value > 1 ? 'More than one face in view' : 'Looking for your face...'
 })
 
 const statusTextClass = computed(() => (status.value === 'error' ? 'text-[var(--color-danger)]' : 'text-[var(--color-text-muted)]'))

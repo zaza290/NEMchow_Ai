@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="auth-root relative flex min-h-screen items-center justify-center overflow-hidden p-6">
     <div class="absolute inset-0 z-0">
       <img
@@ -21,7 +21,7 @@
           </h2>
 
           <p class="text-[11px] font-black uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
-            {{ candidate ? 'Please verify the matched account' : 'Look at the camera to continue' }}
+            {{ candidate ? 'Please verify the matched account' : 'Follow the camera instructions to sign in' }}
           </p>
         </div>
 
@@ -40,7 +40,7 @@
             </div>
 
             <p class="mb-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
-              Matched account
+              Your matching account
             </p>
 
             <h3 class="text-xl font-black text-slate-900 dark:text-white">
@@ -48,7 +48,7 @@
             </h3>
 
             <p class="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-              Is this your account? Confirm only if you recognize the name shown above.
+              Is this your account? Continue only if you recognize the name.
             </p>
           </div>
 
@@ -58,7 +58,7 @@
             class="w-full rounded-xl bg-nc-accent px-6 py-4 text-xs font-black uppercase tracking-widest text-white transition-colors hover:bg-nc-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
             @click="confirmAccount"
           >
-            {{ confirmForm.processing ? 'Signing in...' : 'Yes, this is my account' }}
+            {{ confirmForm.processing ? 'Signing in...' : 'Yes, continue' }}
           </button>
 
           <button
@@ -67,7 +67,7 @@
             class="w-full rounded-xl border border-slate-300 px-6 py-4 text-xs font-black uppercase tracking-widest text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
             @click="cancelMatch"
           >
-            Not me
+            This is not me
           </button>
         </div>
 
@@ -98,7 +98,7 @@
         </div>
 
         <p class="text-center text-sm font-bold text-slate-500 dark:text-slate-400">
-          Prefer your password?
+          Would you rather use your password?
           <Link
             :href="route('login')"
             class="font-black text-nc-accent-text hover:text-nc-accent-hover hover:underline"
@@ -108,8 +108,7 @@
         </p>
 
         <p class="mt-6 text-center text-[10px] font-medium leading-relaxed text-slate-400">
-          Only a numeric face signature is compared. No photo or video is stored.
-          Facial data is processed in your browser.
+          Your camera is used to prepare face sign-in data in your browser. Your photo and video are not stored.
         </p>
       </div>
     </div>

@@ -15,19 +15,25 @@
             <i class="bi align-middle text-white" :class="icons.auth.smile"></i>
           </div>
           <h1 class="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Face sign-in</h1>
-          <p class="mt-2 text-[11px] font-medium leading-relaxed text-slate-500 dark:text-slate-400">
-            Add a numeric face signature to your account so you can sign in without typing a password.
+          <p class="mt-2 text-sm font-medium leading-relaxed text-slate-500 dark:text-slate-400">
+            Set up face sign-in in a few simple steps. This is optional, and your password will always remain available.
           </p>
+          <ol class="mt-4 list-decimal space-y-2 pl-5 text-xs font-medium leading-relaxed text-slate-600 dark:text-slate-300">
+            <li>Agree to save your face sign-in data.</li>
+            <li>Allow camera access when your browser asks.</li>
+            <li>Keep your face inside the oval and look at the camera.</li>
+            <li>Hold still until your face scan is ready, then save it.</li>
+          </ol>
         </div>
 
         <!-- Privacy / consent -->
         <div class="mb-6 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-subtle,var(--color-surface))] p-4">
-          <p class="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Privacy notice</p>
+          <p class="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Your privacy matters</p>
           <ul class="mt-2 space-y-1 text-[11px] font-medium leading-relaxed text-slate-500 dark:text-slate-400">
-            <li>• Your camera feed is processed entirely inside your browser.</li>
-            <li>• Only a 128-number face signature is sent to the server, stored encrypted.</li>
-            <li>• No photo, frame or video is uploaded or kept.</li>
-            <li>• You can remove your face data at any time from this page.</li>
+            <li>• Your camera is used to prepare your face sign-in data in your browser.</li>
+            <li>• Your face sign-in data is sent securely and stored encrypted.</li>
+            <li>• Your photo and video are not saved.</li>
+            <li>• You can turn off face sign-in and remove your saved data at any time.</li>
           </ul>
 
           <label class="mt-4 flex cursor-pointer items-start gap-3">
@@ -37,7 +43,7 @@
               class="mt-0.5 h-4 w-4 rounded border-slate-300 text-nc-accent focus:ring-blue-500/20"
             />
             <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300">
-              I consent to storing an encrypted face signature on my account.
+              I agree to save my encrypted face data for face sign-in.
             </span>
           </label>
           <p v-if="form.errors.consent" class="mt-2 text-[11px] font-bold text-rose-500">{{ form.errors.consent }}</p>
@@ -66,7 +72,7 @@
           />
         </div>
         <p v-else class="mb-6 rounded-xl border border-dashed border-[var(--color-border)] py-6 text-center text-[11px] font-medium text-slate-400">
-          Tick the consent box above to open the camera.
+          First, agree to the face sign-in setup above. Your camera will open after that.
         </p>
 
         <div class="flex flex-wrap items-center gap-3">
@@ -76,7 +82,7 @@
             class="rounded-xl bg-nc-accent px-6 py-3 text-[11px] font-black uppercase tracking-widest text-white transition-colors hover:bg-nc-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
             @click="save"
           >
-            {{ form.processing ? 'Saving…' : (hasProfile ? 'Update face profile' : 'Save face profile') }}
+            {{ form.processing ? 'Saving…' : (hasProfile ? 'Update face sign-in' : 'Save face sign-in') }}
           </button>
 
           <button
@@ -85,7 +91,7 @@
             class="rounded-xl border border-rose-200 px-6 py-3 text-[11px] font-black uppercase tracking-widest text-rose-500 transition-colors hover:bg-rose-500 hover:text-white dark:border-rose-500/30"
             @click="showRemove = true"
           >
-            Remove face sign-in
+            Turn off face sign-in
           </button>
         </div>
       </div>
@@ -94,8 +100,8 @@
     <ConfirmDialog
       v-model="showRemove"
       variant="danger"
-      title="Remove face sign-in?"
-      message="Your stored face signature will be deleted. You can enroll again later."
+      title="Turn off face sign-in?"
+      message="Your saved face sign-in data will be deleted. You can set it up again later."
       confirm-label="Remove"
       :processing="removing"
       @confirm="removeFace"
