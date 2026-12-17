@@ -44,7 +44,7 @@ class RegistrationTest extends TestCase
             'email_verified_at' => null,
         ]);
 
-        $response->assertRedirect(route('verification.notice', absolute: false));
+        $response->assertRedirect(route('dashboard', absolute: false));
     }
 
     public function test_middle_name_is_optional(): void
@@ -68,7 +68,7 @@ class RegistrationTest extends TestCase
             'middle_name' => null,
         ]);
 
-        $response->assertRedirect(route('verification.notice', absolute: false));
+        $response->assertRedirect(route('dashboard', absolute: false));
     }
 
     public function test_registration_requires_first_and_last_name(): void

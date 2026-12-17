@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\FaceProfile;
 use App\Models\User;
 use App\Services\FaceMatcher;
-use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -103,10 +102,8 @@ class RegisteredUserController extends Controller
             $user->update(['face_verified' => true]);
         }
 
-        event(new Registered($user));
-
         Auth::login($user);
 
-        return redirect()->route('verification.notice');
+        return redirect()->route('dashboard');
     }
 }
