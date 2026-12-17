@@ -9,7 +9,7 @@
             <i class="bi" :class="icons.nav.users" aria-hidden="true"></i>
           </div>
           <div>
-            <div class="text-4xl font-black text-slate-900 dark:text-white tracking-tighter">{{ users.total }}</div>
+            <div class="text-4xl font-black text-slate-900 dark:text-white tracking-tighter">{{ counts?.total ?? users.total }}</div>
             <div class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mt-1">Total Registry</div>
           </div>
         </div>
@@ -66,11 +66,8 @@
             <div class="flex items-center bg-slate-50 dark:bg-slate-800/50 p-1.5 rounded-xl border border-slate-100 dark:border-slate-800">
               <select v-model="roleFilter" class="bg-transparent border-none text-[11px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 focus:ring-0 cursor-pointer pr-10">
                 <option value="">All Roles</option>
-                <option value="user">Customer</option>
-                <option value="student">Student</option>
-                <option value="faculty">Faculty</option>
+                <option value="customer">Customer</option>
                 <option value="vendor">Vendor</option>
-                <option value="vendor_admin">Vendor (legacy)</option>
                 <option value="admin">Admin</option>
               </select>
             </div>
@@ -83,7 +80,7 @@
               </select>
             </div>
 
-            <button @click="search = ''; roleFilter = ''; statusFilter = '';" class="p-4 bg-white dark:bg-slate-900 text-slate-400 hover:text-blue-600 rounded-xl border border-slate-100 dark:border-slate-800 transition-all active:scale-95">
+            <button @click="clearFilters" class="p-4 bg-white dark:bg-slate-900 text-slate-400 hover:text-blue-600 rounded-xl border border-slate-100 dark:border-slate-800 transition-all active:scale-95">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
               </svg>
@@ -171,7 +168,7 @@
                       <p class="text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight">No Users Found</p>
                       <p class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Adjust your filters or try a different search</p>
                     </div>
-                    <button @click="search = ''; roleFilter = ''; statusFilter = '';" class="px-8 py-4 bg-blue-600 text-white hover:bg-blue-700 text-[10px] font-black uppercase tracking-widest rounded-xl hover:-translate-y-1 transition-all active:scale-95">Clear All Filters</button>
+                    <button @click="clearFilters" class="px-8 py-4 bg-blue-600 text-white hover:bg-blue-700 text-[10px] font-black uppercase tracking-widest rounded-xl hover:-translate-y-1 transition-all active:scale-95">Clear All Filters</button>
                   </div>
                 </td>
               </tr>
@@ -186,7 +183,7 @@
           <Link
             v-for="page in users.last_page"
             :key="page"
-            :href="users.path + '?page=' + page"
+            :href="pageUrl(page)"
             :class="['w-12 h-12 flex items-center justify-center rounded-xl text-xs font-black transition-all duration-300 active:scale-90',
               page === users.current_page
                 ? 'bg-blue-600 text-white hover:bg-blue-700'
@@ -241,16 +238,16 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import { icons } from '@/config/icons'
 
-const props = defineProps({ users: Object })
+const props = defineProps({ users: Object, counts: Object, filters: Object })
 
-const search = ref('')
-const roleFilter = ref('')
-const statusFilter = ref('')
+const search = ref(props.filters?.search || '')
+const roleFilter = ref(props.filters?.role || '')
+const statusFilter = ref(props.filters?.status || '')
 const deleteTarget = ref(null)
 
 const allUsers = computed(() => props.users.data || [])
@@ -261,30 +258,54 @@ const displayName = (user) => {
   return full || String(user.full_name || user.name || '').trim() || 'Unnamed User'
 }
 
-const filteredUsers = computed(() => {
-  let data = allUsers.value
-  if (search.value) {
-    const q = search.value.toLowerCase()
-    data = data.filter(u =>
-      displayName(u).toLowerCase().includes(q) ||
-      String(u.email || '').toLowerCase().includes(q)
-    )
-  }
-  if (roleFilter.value) data = data.filter(u => u.role === roleFilter.value)
-  if (statusFilter.value) data = data.filter(u => u.status === statusFilter.value)
-  return data
+const filteredUsers = computed(() => allUsers.value)
+
+let filterTimeout = null
+
+watch([search, roleFilter, statusFilter], () => {
+  if (filterTimeout) clearTimeout(filterTimeout)
+
+  filterTimeout = setTimeout(() => {
+    router.get('/admin/users', {
+      search: search.value,
+      role: roleFilter.value,
+      status: statusFilter.value,
+    }, {
+      preserveState: true,
+      preserveScroll: true,
+      replace: true,
+      only: ['users', 'filters', 'counts'],
+    })
+  }, 350)
 })
 
-const customerCount = computed(() => allUsers.value.filter(u => ['user', 'student', 'faculty'].includes(u.role)).length)
-const vendorCount = computed(() => allUsers.value.filter(u => ['vendor', 'vendor_admin'].includes(u.role)).length)
-const adminCount = computed(() => allUsers.value.filter(u => u.role === 'admin').length)
+const clearFilters = () => {
+  search.value = ''
+  roleFilter.value = ''
+  statusFilter.value = ''
+}
+
+const pageUrl = (page) => {
+  const params = new URLSearchParams()
+  if (props.filters?.search) params.set('search', props.filters.search)
+  if (props.filters?.role) params.set('role', props.filters.role)
+  if (props.filters?.status) params.set('status', props.filters.status)
+  params.set('page', String(page))
+
+  return `${props.users.path}?${params.toString()}`
+}
+
+const customerCount = computed(() => Number(props.counts?.customers ?? 0))
+const vendorCount = computed(() => Number(props.counts?.vendors ?? 0))
+const adminCount = computed(() => Number(props.counts?.admins ?? 0))
 
 const ROLE_META = {
   user: { icon: icons.auth.person, label: 'Customer' },
-  student: { icon: icons.auth.graduation, label: 'Student' },
-  faculty: { icon: icons.auth.school, label: 'Faculty' },
+  student: { icon: icons.auth.person, label: 'Customer' },
+  faculty: { icon: icons.auth.person, label: 'Customer' },
+  customer: { icon: icons.auth.person, label: 'Customer' },
   vendor: { icon: icons.nav.stores, label: 'Vendor' },
-  vendor_admin: { icon: icons.nav.stores, label: 'Vendor (legacy)' },
+  vendor_admin: { icon: icons.nav.stores, label: 'Vendor' },
   admin: { icon: icons.auth.shield, label: 'Admin' },
 }
 const roleMeta = (role) => ROLE_META[role] || { icon: 'bi-question-circle', label: role || 'Unknown' }

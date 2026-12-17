@@ -26,8 +26,12 @@ class UserController extends Controller
             ->with('store:id,name')
             ->withCount('orders');
 
-        if ($role !== '' && in_array($role, self::ROLES, true)) {
-            $query->where('role', $role);
+        if ($role === 'customer') {
+            $query->whereIn('role', ['user', 'student', 'faculty', 'customer']);
+        } elseif ($role === 'vendor') {
+            $query->whereIn('role', ['vendor', 'vendor_admin']);
+        } elseif ($role === 'admin') {
+            $query->where('role', 'admin');
         }
         if ($status !== '' && in_array($status, ['active', 'inactive'], true)) {
             $query->where('status', $status);
@@ -59,7 +63,7 @@ class UserController extends Controller
             'filters' => ['role' => $role, 'search' => $search, 'status' => $status],
             'counts' => [
                 'total' => User::count(),
-                'customers' => User::whereIn('role', ['user', 'student', 'faculty'])->count(),
+                'customers' => User::whereIn('role', ['user', 'student', 'faculty', 'customer'])->count(),
                 'vendors' => User::whereIn('role', ['vendor', 'vendor_admin'])->count(),
                 'admins' => User::where('role', 'admin')->count(),
             ],
