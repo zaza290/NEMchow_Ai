@@ -292,7 +292,7 @@ const send = async (preset) => {
   scrollToBottom()
 
   try {
-    const history = messages.value.slice(-9, -1).map(({ role, text: content }) => ({ role, content }))
+    const history = messages.value.slice(-9, -1).map(({ role, text: content }) => ({ role, content: String(content ?? '').slice(0, 500) }))
     const { data } = await axios.post(route('ai.chat'), { message: text, language: language.value, history })
 
     if (identity !== chatIdentity.value || generation !== requestGeneration) {
@@ -311,7 +311,7 @@ const send = async (preset) => {
     }
 
     if (e?.response?.status === 422) {
-      error.value = e.response.data?.errors?.message?.[0] || 'Please enter a shorter question.'
+      error.value = Object.values(e.response.data?.errors || {}).flat()[0] || 'Please check your message and try again.'
     } else if (e?.response?.status === 429) {
       error.value = 'You are asking too quickly. Please wait a moment.'
     } else {
