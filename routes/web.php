@@ -180,6 +180,7 @@ Route::get('/admin/login', function () {
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/feedback', [Admin\FeedbackController::class, 'index'])->name('feedback.index');
     // TEMPORARY: Admin-only face profile diagnostic. Remove after Render check.
     Route::get('/face-diagnostic', function () {
         $profiles = \App\Models\FaceProfile::with('user')->get();
