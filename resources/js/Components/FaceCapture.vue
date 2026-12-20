@@ -21,6 +21,18 @@
         ></div>
       </div>
 
+      <!-- Face stability countdown -->
+      <div
+        v-if="status === 'scanning' && countdown > 0"
+        class="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/35 text-center"
+      >
+        <div class="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-slate-900/80 text-5xl font-black text-white shadow-xl">
+          {{ countdown }}
+        </div>
+        <p class="mt-3 rounded-lg bg-slate-900/80 px-4 py-2 text-xs font-bold text-white">
+          Keep still. Capturing your face...
+        </p>
+      </div>
       <!-- Idle -->
       <div
         v-if="status === 'idle'"
@@ -121,7 +133,19 @@ let stream = null
 let loopTimer = null
 let busy = false
 let stableDetections = 0
-const REQUIRED_STABLE_DETECTIONS = 3
+const countdown = ref(0)
+let previousFaceBox = null
+let countdownStartedAt = null
+const REQUIRED_STABLE_DETECTIONS = 5
+const COUNTDOWN_DURATION_MS = 3000
+
+const resetStability = () => {
+    stableDetections = 0
+    previousFaceBox = null
+    countdownStartedAt = null
+    countdown.value = 0
+}
+
 let destroyed = false
 let brightnessCanvas = null
 
@@ -191,6 +215,8 @@ const fail = (message) => {
 }
 
 const stopCamera = () => {
+    resetStability()
+
     if (loopTimer) {
         window.clearTimeout(loopTimer)
         loopTimer = null
@@ -205,7 +231,7 @@ const start = async () => {
     errorMessage.value = ''
     guidance.value = 'Requesting camera…'
     faceCount.value = 0
-    stableDetections = 0
+    resetStability()
     descriptor.value = null
     status.value = 'loading'
 
@@ -289,48 +315,134 @@ const tick = async () => {
     if (destroyed || status.value !== 'scanning' || busy) return
 
     const faceapi = window.faceapi
-    if (!faceapi || !video.value || video.value.readyState < 2) return scheduleLoop()
+    if (!faceapi || !video.value || video.value.readyState < 2) {
+        return scheduleLoop()
+    }
 
     busy = true
+
     try {
-        const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 })
+        const options = new faceapi.TinyFaceDetectorOptions({
+            inputSize: 320,
+            scoreThreshold: 0.4,
+        })
+
         const results = await faceapi
             .detectAllFaces(video.value, options)
             .withFaceLandmarks()
             .withFaceDescriptors()
 
+        if (destroyed || status.value !== 'scanning') return
+
         faceCount.value = results.length
 
-
         if (results.length === 0) {
-            stableDetections = 0
+            resetStability()
             guidance.value = 'We cannot see your face yet. Move a little closer and face the camera.'
-        } else if (results.length > 1) {
-            stableDetections = 0
+            return
+        }
+
+        if (results.length > 1) {
+            resetStability()
             guidance.value = 'More than one face appears in the camera. Please make sure only you are in view.'
+            return
+        }
+
+        const detection = results[0]
+        const brightness = sampleBrightness()
+
+        if (brightness < 45) {
+            resetStability()
+            guidance.value = 'It is a little dark. Move somewhere with better lighting.'
+            return
+        }
+
+        if (brightness > 242) {
+            resetStability()
+            guidance.value = 'There is too much light behind you. Turn toward a softer light.'
+            return
+        }
+
+        const box = detection.detection?.box
+
+        if (!box || box.width <= 0 || box.height <= 0) {
+            resetStability()
+            guidance.value = 'Please position your face clearly inside the oval.'
+            return
+        }
+
+        const currentBox = {
+            x: box.x,
+            y: box.y,
+            width: box.width,
+            height: box.height,
+        }
+
+        let faceIsStable = false
+
+        if (previousFaceBox) {
+            const oldCenterX = previousFaceBox.x + previousFaceBox.width / 2
+            const oldCenterY = previousFaceBox.y + previousFaceBox.height / 2
+            const newCenterX = currentBox.x + currentBox.width / 2
+            const newCenterY = currentBox.y + currentBox.height / 2
+
+            const oldDiagonal = Math.hypot(
+                previousFaceBox.width,
+                previousFaceBox.height
+            )
+
+            const movement = Math.hypot(
+                newCenterX - oldCenterX,
+                newCenterY - oldCenterY
+            )
+
+            const widthChange = Math.abs(
+                currentBox.width - previousFaceBox.width
+            ) / previousFaceBox.width
+
+            const heightChange = Math.abs(
+                currentBox.height - previousFaceBox.height
+            ) / previousFaceBox.height
+
+            faceIsStable =
+                movement <= Math.max(oldDiagonal * 0.07, 8) &&
+                widthChange <= 0.12 &&
+                heightChange <= 0.12
+        }
+
+        if (!previousFaceBox || !faceIsStable) {
+            stableDetections = 1
+            countdownStartedAt = null
+            countdown.value = 0
+            guidance.value = 'Position your face and hold still. Please avoid moving.'
         } else {
-            const detection = results[0]
-            const brightness = sampleBrightness()
+            stableDetections += 1
+        }
 
-            if (brightness < 45) {
-                stableDetections = 0
-                guidance.value = 'It is a little dark. Move somewhere with better lighting.'
-            } else if (brightness > 242) {
-                stableDetections = 0
-                guidance.value = 'There is too much light behind you. Turn toward a softer light.'
-            } else {
-                stableDetections += 1
+        previousFaceBox = currentBox
 
-                if (stableDetections >= REQUIRED_STABLE_DETECTIONS) {
-                    capture(detection)
-                    return
-                }
-
-                guidance.value = `Great! Keep still and look at the camera (${stableDetections}/${REQUIRED_STABLE_DETECTIONS}).`
+        if (stableDetections >= REQUIRED_STABLE_DETECTIONS) {
+            if (countdownStartedAt === null) {
+                countdownStartedAt = Date.now()
+                countdown.value = 3
+                guidance.value = 'Great! Keep your face steady.'
             }
+
+            const elapsed = Date.now() - countdownStartedAt
+            const remaining = COUNTDOWN_DURATION_MS - elapsed
+
+            if (remaining <= 0) {
+                capture(detection)
+                return
+            }
+
+            countdown.value = Math.ceil(remaining / 1000)
+            guidance.value = 'Keep still and look directly at the camera.'
+        } else {
+            guidance.value = `Hold still while we check your face (${stableDetections}/${REQUIRED_STABLE_DETECTIONS}).`
         }
     } catch {
-        stableDetections = 0
+        resetStability()
         // A single unreadable frame is not fatal - keep scanning.
     } finally {
         busy = false
@@ -387,7 +499,7 @@ defineExpose({
         guidance.value = ''
         errorMessage.value = ''
         faceCount.value = 0
-        stableDetections = 0
+        resetStability()
     },
 })
 </script>

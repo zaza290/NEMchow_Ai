@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Models\FaceProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -104,5 +105,81 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseMissing('users', [
             'email' => 'invalidphone@example.com',
         ]);
+    }
+
+    public function test_registration_rejects_a_face_already_registered_to_another_account(): void
+    {
+        $existingUser = User::factory()->create([
+            'face_verified' => true,
+        ]);
+
+        $descriptor = array_fill(0, 128, 0.0);
+
+        FaceProfile::create([
+            'user_id' => $existingUser->id,
+            'encrypted_descriptor' => $descriptor,
+            'is_active' => true,
+        ]);
+
+        $response = $this->from('/register')->post('/register', [
+            'first_name' => 'Another',
+            'last_name' => 'Customer',
+            'email' => 'duplicate-face@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'face_descriptor' => $descriptor,
+            'face_consent' => '1',
+        ]);
+
+        $response->assertRedirect('/register');
+        $response->assertSessionHasErrors('face_descriptor');
+
+        $this->assertDatabaseMissing('users', [
+            'email' => 'duplicate-face@example.com',
+        ]);
+
+        $this->assertDatabaseHas('face_profiles', [
+            'user_id' => $existingUser->id,
+        ]);
+
+        $this->assertGuest();
+    }
+
+    public function test_registration_succeeds_with_a_different_face_descriptor(): void
+    {
+        $existingUser = User::factory()->create([
+            'face_verified' => true,
+        ]);
+
+        FaceProfile::create([
+            'user_id' => $existingUser->id,
+            'encrypted_descriptor' => array_fill(0, 128, 0.0),
+            'is_active' => true,
+        ]);
+
+        $newDescriptor = array_fill(0, 128, 1.0);
+
+        $response = $this->post('/register', [
+            'first_name' => 'New',
+            'last_name' => 'Customer',
+            'email' => 'different-face@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'face_descriptor' => $newDescriptor,
+            'face_consent' => '1',
+        ]);
+
+        $user = User::where('email', 'different-face@example.com')->first();
+
+        $this->assertNotNull($user);
+        $this->assertAuthenticatedAs($user);
+        $this->assertTrue($user->fresh()->face_verified);
+
+        $this->assertDatabaseHas('face_profiles', [
+            'user_id' => $user->id,
+            'is_active' => true,
+        ]);
+
+        $response->assertRedirect(route('dashboard', absolute: false));
     }
 }

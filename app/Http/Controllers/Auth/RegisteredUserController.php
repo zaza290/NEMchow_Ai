@@ -6,11 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\FaceProfile;
 use App\Models\User;
 use App\Services\FaceMatcher;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,11 +58,30 @@ class RegisteredUserController extends Controller
         ]);
 
         $faceDescriptor = $request->input('face_descriptor');
+        $shouldEnrollFace = false;
 
-        $shouldEnrollFace = (bool) config('face.enabled', true)
-            && is_array($faceDescriptor)
-            && $request->boolean('face_consent')
-            && FaceMatcher::isValidDescriptor($faceDescriptor, $descriptorLength);
+        // A submitted face descriptor must be valid and accompanied by consent.
+        if (is_array($faceDescriptor)) {
+            if (! config('face.enabled', true)) {
+                throw ValidationException::withMessages([
+                    'face_descriptor' => 'Face sign-in is currently unavailable. You can register using your password.',
+                ]);
+            }
+
+            if (! $request->boolean('face_consent')) {
+                throw ValidationException::withMessages([
+                    'face_descriptor' => 'Please agree to the face sign-in consent before submitting your face data.',
+                ]);
+            }
+
+            if (! FaceMatcher::isValidDescriptor($faceDescriptor, $descriptorLength)) {
+                throw ValidationException::withMessages([
+                    'face_descriptor' => 'The face data is invalid. Please capture your face again.',
+                ]);
+            }
+
+            $shouldEnrollFace = true;
+        }
 
         $firstName = trim($validated['first_name']);
         $middleName = isset($validated['middle_name'])
@@ -79,28 +101,79 @@ class RegisteredUserController extends Controller
             $phone = '+63'.substr($phone, 1);
         }
 
-        $user = User::create([
-            'name' => $fullName,
-            'first_name' => $firstName,
-            'middle_name' => $middleName !== '' ? $middleName : null,
-            'last_name' => $lastName,
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'role' => 'user',
-            'student_id' => $validated['student_id'] ?? null,
-            'department' => $validated['department'] ?? null,
-            'phone' => $phone,
-        ]);
+        // Check existing registrations before creating the new account.
+        $user = DB::transaction(function () use (
+            $validated,
+            $firstName,
+            $middleName,
+            $lastName,
+            $fullName,
+            $phone,
+            $faceDescriptor,
+            $shouldEnrollFace,
+            $descriptorLength
+        ) {
+            if ($shouldEnrollFace) {
+                $otherProfiles = FaceProfile::query()->get();
 
-        if ($shouldEnrollFace) {
-            FaceProfile::create([
-                'user_id' => $user->id,
-                'encrypted_descriptor' => array_map('floatval', $faceDescriptor),
-                'is_active' => true,
+                foreach ($otherProfiles as $otherProfile) {
+                    try {
+                        $existingDescriptor = $otherProfile->encrypted_descriptor;
+                    } catch (DecryptException $exception) {
+                        throw ValidationException::withMessages([
+                            'face_descriptor' => 'We could not safely check existing face registrations. Please contact support or register using your password.',
+                        ]);
+                    }
+
+                    if (
+                        ! is_array($existingDescriptor)
+                        || ! FaceMatcher::isValidDescriptor(
+                            $existingDescriptor,
+                            $descriptorLength
+                        )
+                    ) {
+                        continue;
+                    }
+
+                    if (FaceMatcher::matches(
+                        array_map('floatval', $faceDescriptor),
+                        $existingDescriptor
+                    )) {
+                        throw ValidationException::withMessages([
+                            'face_descriptor' => 'This face is already registered to another account. Please sign in using that account or use your password.',
+                        ]);
+                    }
+                }
+            }
+
+            $user = User::create([
+                'name' => $fullName,
+                'first_name' => $firstName,
+                'middle_name' => $middleName !== '' ? $middleName : null,
+                'last_name' => $lastName,
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'role' => 'user',
+                'student_id' => $validated['student_id'] ?? null,
+                'department' => $validated['department'] ?? null,
+                'phone' => $phone,
             ]);
 
-            $user->update(['face_verified' => true]);
-        }
+            if ($shouldEnrollFace) {
+                FaceProfile::create([
+                    'user_id' => $user->id,
+                    'encrypted_descriptor' => array_map(
+                        'floatval',
+                        $faceDescriptor
+                    ),
+                    'is_active' => true,
+                ]);
+
+                $user->update(['face_verified' => true]);
+            }
+
+            return $user;
+        });
 
         Auth::login($user);
 

@@ -136,12 +136,12 @@ const form = useForm({
 
 const statusBanner = computed(() => {
   const flash = page.props.flash || {}
-  return flash.success || flash.error || page.props.errors?.face || ''
+  return flash.error || page.props.errors?.face || form.errors.descriptor || flash.success || ''
 })
 
 const statusBannerClass = computed(() => {
   const flash = page.props.flash || {}
-  if (flash.error || page.props.errors?.face) {
+  if (flash.error || page.props.errors?.face || form.errors.descriptor) {
     return 'border-rose-200 bg-rose-50 text-rose-500'
   }
   return 'border-emerald-200 bg-emerald-50 text-emerald-700'

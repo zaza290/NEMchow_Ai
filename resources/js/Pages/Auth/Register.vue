@@ -136,7 +136,8 @@
                 Agree to save your face sign-in data to open the camera. You can skip this and register with your password.
               </p>
 
-              <p v-if="faceError" class="text-xs font-bold text-[var(--color-danger)]">{{ faceError }}</p>
+              <p v-if="form.errors.face_descriptor" class="text-xs font-bold text-[var(--color-danger)]">{{ form.errors.face_descriptor }}</p>
+              <p v-else-if="faceError" class="text-xs font-bold text-[var(--color-danger)]">{{ faceError }}</p>
               <p v-else-if="faceDescriptor" class="text-xs font-bold text-[var(--color-success)]">
                 Face captured — it will be saved when you create your account.
               </p>
