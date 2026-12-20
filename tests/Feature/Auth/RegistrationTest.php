@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use App\Models\FaceProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -174,6 +175,53 @@ class RegistrationTest extends TestCase
         $this->assertNotNull($user);
         $this->assertAuthenticatedAs($user);
         $this->assertTrue($user->fresh()->face_verified);
+
+        $this->assertDatabaseHas('face_profiles', [
+            'user_id' => $user->id,
+            'is_active' => true,
+        ]);
+
+        $response->assertRedirect(route('dashboard', absolute: false));
+    }
+
+    public function test_registration_succeeds_when_an_existing_face_profile_is_unreadable(): void
+    {
+        $existingUser = User::factory()->create([
+            'face_verified' => false,
+        ]);
+
+        DB::table('face_profiles')->insert([
+            'user_id' => $existingUser->id,
+            'encrypted_descriptor' => 'invalid-old-ciphertext',
+            'is_active' => true,
+            'failed_attempts' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $newDescriptor = array_fill(0, 128, 1.0);
+
+        $response = $this->post('/register', [
+            'first_name' => 'New',
+            'last_name' => 'Customer',
+            'email' => 'unreadable-face@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'face_descriptor' => $newDescriptor,
+            'face_consent' => '1',
+        ]);
+
+        $user = User::where('email', 'unreadable-face@example.com')->first();
+
+        $this->assertNotNull($user);
+        $this->assertAuthenticatedAs($user);
+        $this->assertTrue($user->fresh()->face_verified);
+
+        $this->assertDatabaseHas('face_profiles', [
+            'user_id' => $existingUser->id,
+            'encrypted_descriptor' => 'invalid-old-ciphertext',
+            'is_active' => true,
+        ]);
 
         $this->assertDatabaseHas('face_profiles', [
             'user_id' => $user->id,

@@ -7,6 +7,7 @@ use App\Models\FaceProfile;
 use App\Models\User;
 use App\Services\FaceMatcher;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -120,9 +121,12 @@ class RegisteredUserController extends Controller
                     try {
                         $existingDescriptor = $otherProfile->encrypted_descriptor;
                     } catch (DecryptException $exception) {
-                        throw ValidationException::withMessages([
-                            'face_descriptor' => 'We could not safely check existing face registrations. Please contact support or register using your password.',
+                        Log::warning('Registration: skipped an unreadable existing face profile.', [
+                            'face_profile_id' => $otherProfile->id,
+                            'exception_class' => get_class($exception),
                         ]);
+
+                        continue;
                     }
 
                     if (
