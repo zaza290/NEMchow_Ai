@@ -357,6 +357,51 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
 
 
+    // TEMPORARY: Protected full face-authentication reset. Preserves all profile rows and ciphertext.
+    Route::post('/face-reset', function (\Illuminate\Http\Request $request) {
+        if ($request->input('confirmation') !== 'RESET_ALL_FACE_PROFILES') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Exact confirmation phrase required.',
+                'database_modified' => false,
+            ], 422);
+        }
+
+        return \Illuminate\Support\Facades\DB::transaction(function () {
+            $activeProfiles = \Illuminate\Support\Facades\DB::table('face_profiles')
+                ->where('is_active', true)
+                ->count();
+
+            $verifiedUsers = \Illuminate\Support\Facades\DB::table('users')
+                ->where('face_verified', true)
+                ->count();
+
+            $deactivatedProfiles = \Illuminate\Support\Facades\DB::table('face_profiles')
+                ->where('is_active', true)
+                ->update([
+                    'is_active' => false,
+                    'updated_at' => now(),
+                ]);
+
+            $unverifiedUsers = \Illuminate\Support\Facades\DB::table('users')
+                ->where('face_verified', true)
+                ->update([
+                    'face_verified' => false,
+                    'updated_at' => now(),
+                ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Face authentication reset completed.',
+                'profiles_deactivated' => $deactivatedProfiles,
+                'users_unverified' => $unverifiedUsers,
+                'previously_active_profiles' => $activeProfiles,
+                'previously_face_verified_users' => $verifiedUsers,
+                'encrypted_descriptors_preserved' => true,
+                'database_transaction' => true,
+            ]);
+        });
+    })->middleware('throttle:2,1')->name('face.reset');
     // Read-only overview of accounts enrolled in face sign-in.
     Route::get('/face-sign-in', [Admin\FaceSignInController::class, 'index'])
         ->name('face-sign-in.index');
