@@ -237,6 +237,48 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     })->name('face.diagnostic');
 
 
+    // TEMPORARY: Admin-only, read-only per-profile decryption status.
+    Route::get('/face-profile-status', function () {
+        $profiles = \App\Models\FaceProfile::with('user:id,is_active,face_verified')
+            ->orderBy('id')
+            ->get();
+
+        $results = [];
+
+        foreach ($profiles as $profile) {
+            $eligible = $profile->is_active
+                && $profile->user
+                && $profile->user->is_active
+                && $profile->user->face_verified;
+
+            try {
+                $descriptor = $profile->encrypted_descriptor;
+
+                $valid = is_array($descriptor)
+                    && \App\Services\FaceMatcher::isValidDescriptor(
+                        $descriptor,
+                        (int) config('face.descriptor_length', 128)
+                    );
+
+                $status = $valid ? 'decrypted_valid' : 'decrypted_invalid';
+            } catch (\Illuminate\Contracts\Encryption\DecryptException $exception) {
+                $status = 'decrypt_failed';
+            }
+
+            $results[] = [
+                'profile_id' => $profile->id,
+                'active' => (bool) $profile->is_active,
+                'eligible' => (bool) $eligible,
+                'decryption_status' => $status,
+            ];
+        }
+
+        return response()->json([
+            'diagnostic' => 'Per-profile face decryption status (read-only)',
+            'profiles' => $results,
+            'database_modified' => false,
+        ]);
+    })->name('face.profile-status');
     // TEMPORARY: Read-only preview of non-vendor face reset.
 
     // TEMPORARY: Read-only face encryption diagnostic grouped by enrollment date.
