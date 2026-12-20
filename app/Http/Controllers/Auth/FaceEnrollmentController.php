@@ -8,6 +8,7 @@ use App\Services\FaceMatcher;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -75,6 +76,11 @@ class FaceEnrollmentController extends Controller
                 try {
                     $existingDescriptor = $otherProfile->encrypted_descriptor;
                 } catch (DecryptException $exception) {
+                    Log::error('Face enrollment: existing profile decryption failed.', [
+                        'face_profile_id' => $otherProfile->id,
+                        'exception_class' => get_class($exception),
+                    ]);
+
                     throw ValidationException::withMessages([
                         'descriptor' => 'We could not safely check existing face registrations. Please contact support before enrolling again.',
                     ]);
