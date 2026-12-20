@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\FaceProfile;
 use App\Services\FaceMatcher;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -60,8 +61,39 @@ class FaceEnrollmentController extends Controller
         );
 
         $encryptedDescriptor = $temporaryProfile->getAttributes()['encrypted_descriptor'];
+        $descriptor = array_map('floatval', $data['descriptor']);
 
-        DB::transaction(function () use ($user, $now, $encryptedDescriptor) {
+        DB::transaction(function () use ($user, $now, $encryptedDescriptor, $descriptor) {
+            // Check other accounts before enrolling this face.
+            $otherProfiles = FaceProfile::query()
+                ->where('user_id', '!=', $user->id)
+                ->get();
+
+            $length = (int) config('face.descriptor_length', 128);
+
+            foreach ($otherProfiles as $otherProfile) {
+                try {
+                    $existingDescriptor = $otherProfile->encrypted_descriptor;
+                } catch (DecryptException $exception) {
+                    throw ValidationException::withMessages([
+                        'descriptor' => 'We could not safely check existing face registrations. Please contact support before enrolling again.',
+                    ]);
+                }
+
+                if (
+                    ! is_array($existingDescriptor)
+                    || ! FaceMatcher::isValidDescriptor($existingDescriptor, $length)
+                ) {
+                    continue;
+                }
+
+                if (FaceMatcher::matches($descriptor, $existingDescriptor)) {
+                    throw ValidationException::withMessages([
+                        'descriptor' => 'This face is already registered to another account. Please sign in using that account or use your password.',
+                    ]);
+                }
+            }
+
             $values = [
                 'encrypted_descriptor' => $encryptedDescriptor,
                 'is_active' => true,

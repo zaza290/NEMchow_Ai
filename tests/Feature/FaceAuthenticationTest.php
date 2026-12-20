@@ -115,6 +115,7 @@ class FaceAuthenticationTest extends TestCase
             ->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticatedAs($user);
+        $this->assertNotNull(FaceProfile::where("user_id", $user->id)->value("last_verified_at"));
     }
 
     public function test_face_login_rejects_multiple_matching_accounts(): void
@@ -187,5 +188,105 @@ class FaceAuthenticationTest extends TestCase
             128,
             $profile->fresh()->encrypted_descriptor
         );
+    }
+
+    public function test_face_enrollment_rejects_a_face_already_registered_to_another_account(): void
+    {
+        $existingUser = User::factory()->create([
+            'face_verified' => true,
+        ]);
+
+        FaceProfile::create([
+            'user_id' => $existingUser->id,
+            'encrypted_descriptor' => $this->descriptor(),
+            'is_active' => true,
+            'failed_attempts' => 0,
+        ]);
+
+        $secondUser = User::factory()->create([
+            'face_verified' => false,
+        ]);
+
+        $response = $this->actingAs($secondUser)->post('/face/enroll', [
+            'descriptor' => $this->descriptor(),
+            'consent' => 'yes',
+        ]);
+
+        $response->assertSessionHasErrors([
+            'descriptor' => 'This face is already registered to another account. Please sign in using that account or use your password.',
+        ]);
+
+        $this->assertDatabaseMissing('face_profiles', [
+            'user_id' => $secondUser->id,
+        ]);
+
+        $this->assertFalse($secondUser->fresh()->face_verified);
+    }
+
+    public function test_face_enrollment_allows_a_different_face_for_another_account(): void
+    {
+        $existingUser = User::factory()->create([
+            'face_verified' => true,
+        ]);
+
+        FaceProfile::create([
+            'user_id' => $existingUser->id,
+            'encrypted_descriptor' => $this->descriptor(),
+            'is_active' => true,
+            'failed_attempts' => 0,
+        ]);
+
+        $secondUser = User::factory()->create([
+            'face_verified' => false,
+        ]);
+
+        $differentDescriptor = $this->descriptor();
+        $differentDescriptor[0] = 1.0;
+
+        $response = $this->actingAs($secondUser)->post('/face/enroll', [
+            'descriptor' => $differentDescriptor,
+            'consent' => 'yes',
+        ]);
+
+        $response->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('face_profiles', [
+            'user_id' => $secondUser->id,
+            'is_active' => true,
+        ]);
+
+        $this->assertTrue($secondUser->fresh()->face_verified);
+    }
+
+    public function test_user_can_replace_their_own_face_profile(): void
+    {
+        $user = User::factory()->create([
+            'face_verified' => true,
+        ]);
+
+        FaceProfile::create([
+            'user_id' => $user->id,
+            'encrypted_descriptor' => $this->descriptor(),
+            'is_active' => true,
+            'failed_attempts' => 2,
+        ]);
+
+        $replacement = $this->descriptor();
+        $replacement[0] = 0.1;
+
+        $response = $this->actingAs($user)->post('/face/enroll', [
+            'descriptor' => $replacement,
+            'consent' => 'yes',
+        ]);
+
+        $response->assertSessionHasNoErrors();
+
+        $profile = FaceProfile::where('user_id', $user->id)->first();
+
+        $this->assertNotNull($profile);
+        $this->assertSame(0.1, $profile->encrypted_descriptor[0]);
+        $this->assertSame(0, $profile->failed_attempts);
+        $this->assertTrue($profile->is_active);
+        $this->assertTrue($user->fresh()->face_verified);
     }
 }
