@@ -139,10 +139,20 @@ class RegisteredUserController extends Controller
                         continue;
                     }
 
-                    if (FaceMatcher::matches(
-                        array_map('floatval', $faceDescriptor),
+                    $registrationDescriptor = array_map('floatval', $faceDescriptor);
+                    $distance = FaceMatcher::distance(
+                        $registrationDescriptor,
                         $existingDescriptor
-                    )) {
+                    );
+                    $threshold = (float) config('face.match_threshold', 0.5);
+
+                    if ($distance <= $threshold) {
+                        Log::warning('Registration: duplicate face match detected.', [
+                            'face_profile_id' => $otherProfile->id,
+                            'distance' => round($distance, 6),
+                            'threshold' => $threshold,
+                        ]);
+
                         throw ValidationException::withMessages([
                             'face_descriptor' => 'This face is already registered to another account. Please sign in using that account or use your password.',
                         ]);

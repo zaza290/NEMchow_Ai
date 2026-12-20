@@ -91,7 +91,16 @@ class FaceEnrollmentController extends Controller
                     continue;
                 }
 
-                if (FaceMatcher::matches($descriptor, $existingDescriptor)) {
+                $distance = FaceMatcher::distance($descriptor, $existingDescriptor);
+                $threshold = (float) config('face.match_threshold', 0.5);
+
+                if ($distance <= $threshold) {
+                    Log::warning('Face enrollment: duplicate face match detected.', [
+                        'face_profile_id' => $otherProfile->id,
+                        'distance' => round($distance, 6),
+                        'threshold' => $threshold,
+                    ]);
+
                     throw ValidationException::withMessages([
                         'descriptor' => 'This face is already registered to another account. Please sign in using that account or use your password.',
                     ]);
