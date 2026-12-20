@@ -68,7 +68,6 @@ class FaceEnrollmentController extends Controller
             // Check other accounts before enrolling this face.
             $otherProfiles = FaceProfile::query()
                 ->where('user_id', '!=', $user->id)
-                ->where('is_active', true)
                 ->get();
 
             $length = (int) config('face.descriptor_length', 128);
@@ -77,15 +76,12 @@ class FaceEnrollmentController extends Controller
                 try {
                     $existingDescriptor = $otherProfile->encrypted_descriptor;
                 } catch (DecryptException $exception) {
-                    Log::error('Face enrollment: existing profile decryption failed.', [
+                    Log::warning('Face enrollment: skipped an unreadable existing profile.', [
                         'face_profile_id' => $otherProfile->id,
                         'exception_class' => get_class($exception),
-                        'exception_message' => $exception->getMessage(),
                     ]);
 
-                    throw ValidationException::withMessages([
-                        'descriptor' => 'We could not safely check existing face registrations. Please contact support before enrolling again.',
-                    ]);
+                    continue;
                 }
 
                 if (
