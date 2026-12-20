@@ -68,6 +68,7 @@ class FaceEnrollmentController extends Controller
             // Check other accounts before enrolling this face.
             $otherProfiles = FaceProfile::query()
                 ->where('user_id', '!=', $user->id)
+                ->where('is_active', true)
                 ->get();
 
             $length = (int) config('face.descriptor_length', 128);

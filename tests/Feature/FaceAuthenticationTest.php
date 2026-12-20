@@ -289,4 +289,44 @@ class FaceAuthenticationTest extends TestCase
         $this->assertTrue($profile->is_active);
         $this->assertTrue($user->fresh()->face_verified);
     }
+
+    public function test_enrollment_ignores_an_inactive_profile_with_unreadable_ciphertext(): void
+    {
+        $inactiveUser = User::factory()->create([
+            'face_verified' => false,
+        ]);
+
+        DB::table('face_profiles')->insert([
+            'user_id' => $inactiveUser->id,
+            'encrypted_descriptor' => 'invalid-old-ciphertext',
+            'is_active' => false,
+            'failed_attempts' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $newUser = User::factory()->create([
+            'face_verified' => false,
+        ]);
+
+        $response = $this->actingAs($newUser)->post('/face/enroll', [
+            'descriptor' => $this->descriptor(),
+            'consent' => 'yes',
+        ]);
+
+        $response->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('face_profiles', [
+            'user_id' => $inactiveUser->id,
+            'is_active' => false,
+            'encrypted_descriptor' => 'invalid-old-ciphertext',
+        ]);
+
+        $this->assertDatabaseHas('face_profiles', [
+            'user_id' => $newUser->id,
+            'is_active' => true,
+        ]);
+
+        $this->assertTrue($newUser->fresh()->face_verified);
+    }
 }
