@@ -79,6 +79,7 @@ class FaceEnrollmentController extends Controller
                     Log::error('Face enrollment: existing profile decryption failed.', [
                         'face_profile_id' => $otherProfile->id,
                         'exception_class' => get_class($exception),
+                        'exception_message' => $exception->getMessage(),
                     ]);
 
                     throw ValidationException::withMessages([
