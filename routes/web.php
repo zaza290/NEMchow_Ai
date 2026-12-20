@@ -239,7 +239,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     // TEMPORARY: Admin-only, read-only per-profile decryption status.
     Route::get('/face-profile-status', function () {
-        $profiles = \App\Models\FaceProfile::with('user:id,is_active,face_verified')
+        $profiles = \App\Models\FaceProfile::with('user:id,is_active,face_verified,role')
             ->orderBy('id')
             ->get();
 
@@ -267,6 +267,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
             $results[] = [
                 'profile_id' => $profile->id,
+                'user_id' => $profile->user_id,
+                'role' => $profile->user?->role,
                 'active' => (bool) $profile->is_active,
                 'eligible' => (bool) $eligible,
                 'decryption_status' => $status,
