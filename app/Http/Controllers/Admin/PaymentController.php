@@ -20,7 +20,10 @@ class PaymentController extends Controller
 
         try {
             $query = Payment::query()
-                ->with(['order:id,order_number,user_id,customer_name,total_amount,payment_status']);
+                ->with([
+                    'order:id,order_number,user_id,customer_name,total_amount,payment_status',
+                    'order.user:id,name,first_name,middle_name,last_name',
+                ]);
 
             if ($filters['status'] !== '') {
                 $query->where('status', $filters['status']);

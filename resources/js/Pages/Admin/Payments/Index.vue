@@ -101,7 +101,7 @@
                   <span v-else class="text-sm text-slate-400">—</span>
                 </td>
                 <td class="px-6 py-5 text-sm text-slate-600 dark:text-slate-300">
-                  {{ payment.order?.customer_name || payment.order?.user_id ? (payment.order?.customer_name || 'Registered user') : '—' }}
+                  {{ payment.order?.user?.full_name || payment.order?.user?.name || payment.order?.customer_name || (payment.order?.user_id ? 'Registered user' : '—') }}
                 </td>
                 <td class="px-6 py-5">
                   <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
